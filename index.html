@@ -1,25 +1,12 @@
-<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Royce Huynh | Mechanical Engineering Portfolio</title>
-<style>
-*{box-sizing:border-box}
-body{margin:0;color:var(--tx);background:var(--bg);font:var(--fs)/var(--lh) var(--bf)}
-a{color:inherit;text-decoration:none}button,select,input,textarea{font:inherit}button,summary{cursor:pointer}
-header,footer,.hero,.sec,.about,.phead,.contact{padding:clamp(28px,6vw,84px) max(6vw,calc((100% - 1080px)/2));border-bottom:1px solid var(--bd)}
-header,footer{padding-block:20px}header,nav,.btns,.tags,.rbtns{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between}.logo,h1,h2,h3{font-family:var(--hf);font-weight:700}.logo{font-size:1.25em}nav a:hover,.back:hover{text-decoration:underline}
-h1,h2,h3,p{overflow-wrap:anywhere}h1,h2,h3{line-height:1.1;letter-spacing:-.035em;margin:0 0 .55em}h1{font-size:clamp(2.6rem,6vw,5rem)}h2{font-size:clamp(2rem,4vw,3rem)}h3{font-size:1.5rem}p{max-width:75ch}.hero-content{max-width:800px}.hero{padding-block:clamp(55px,9vw,135px)}.hero:has(img),.project:has(img),.res:has(img){display:grid;grid-template-columns:minmax(160px,1fr) 2fr;align-items:center;gap:4vw}img{max-width:100%}.about p{margin-inline:auto}.about{text-align:center}
-.project,.res,.xrow{padding:24px 0;border-top:1px solid var(--bd)}.pgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:22px}.pcard{border:1px solid var(--bd);border-radius:8px;overflow:hidden}.cb{padding:24px}.tags span,.rtype,.pmeta,.soc,footer{font-size:.86em;color:var(--mu)}.tags span{border:1px solid var(--bd);padding:2px 9px;border-radius:20px}.btn,.cform button,#fab{display:inline-block;border:1px solid var(--ac);border-radius:5px;background:var(--ac);color:var(--bg);font-weight:bold;padding:7px 14px}.btn.alt{background:transparent}.cta{margin-top:30px}.sec .chips{margin:15px 0 22px}.img-placeholder,.pimg:not(:has(img)),.pj-cover:not(:has(img)){display:none!important}
-.cform{max-width:650px}.cform label,#ed label{display:grid;gap:4px;margin:12px 0}input,textarea,select{max-width:100%;padding:7px;border:1px solid #999;border-radius:4px}textarea{resize:vertical}.rframe{width:100%;height:70vh}
-#fab{position:fixed;bottom:14px;right:14px;cursor:pointer}#fab,#ed,.editing #fab{display:none}.local #fab{display:block}body.editing #fab{display:none}
-#ed{position:fixed;inset:0 0 0 auto;width:min(380px,100%);z-index:5;background:#fafafa;color:#20252b;font:14px/1.5 system-ui;border-left:1px solid #aaa}.editing #ed{display:flex;flex-direction:column}.editing #site{margin-right:min(380px,100%)}.eh,.eb{padding:15px}.eh{border-bottom:1px solid #bbb}.eb{overflow:auto}#ed .btns{margin:8px 0}#ed details{padding:8px 0;border-top:1px solid #ddd}#ed details details{margin-left:10px}#ed summary{font-weight:650}#ed button{padding:4px 8px}.ct{float:right}#ed .on,#ed .p{background:#20252b;color:white}.note{color:#485663}#savestat{color:#923c0d}
-@media(max-width:750px){.editing #site{margin-right:0;padding-bottom:50vh}.editing #ed{inset:auto 0 0;width:100%;height:47vh}.hero:has(img),.project:has(img),.res:has(img){grid-template-columns:1fr}}
-</style><style id="theme"></style></head><body>
-<div id="site"></div><button id="fab" type="button">Edit portfolio</button><aside id="ed" aria-label="Portfolio editor"></aside>
-<script type="application/json" id="data">{"theme":{"bg":"#050505","bg2":"#050505","grad":false,"ang":170,"sf":"#181818","tx":"#ffffff","mu":"#bbbbbb","ac":"#ffffff","gr":false,"hf":"Inter","bf":"Inter","fs":17,"lh":1.6,"al":"left","w":1400,"sp":95,"r":0,"cols":2,"rule":"none","nav":true,"logo":"Royce Huynh","navLabel":"Projects"},"hero":{"title":"hi! I’m Royce Huynh, and welcome to my portfolio!","bio":"Mechanical engineering student at Boston University, class of 2028. I design, model, and build mechanical systems, from laser-cut enclosures to fibreglass race-car bodywork.","img":""},"about":{"title":"About","text":"I'm a Menino Scholar studying mechanical engineering at Boston University (GPA 3.62). I like owning a part from CAD model to finished hardware: SolidWorks and Fusion 360 for design, laser cutters, mills and 3D printers for fabrication, and MATLAB or Arduino to check that it works.\nCurrent coursework: Differential Equations, Material Science, Probability & Statistics, and Thermodynamics."},"projects":{"featured":3,"title":"Featured projects","cta":"View all projects →","items":[{"title":"Automatic Color Sorter","date":"Sep 2025 – Dec 2025 · Mechanical Lead","desc":"Designed an M&M/Skittle sorter enclosure in CAD with multiple sensors, motors, and a conveyor belt system, and laser-cut the housing.\nCoordinated final assembly, integrating all components and circuitry into a fully functioning system.\nStayed within a $200 budget and designed complex 3D-printed parts and assemblies.","tags":"CAD, Laser cutting, 3D printing, Team lead","img":""},{"title":"Acrylic Truss Design","date":"Jan 2025 – May 2025","desc":"Managed design and construction of an acrylic truss with a loading capacity 130% above the minimum requirement (42.38 oz).\nWrote a MATLAB verification algorithm from acrylic strength data to run critical member analysis and optimize load and load-to-cost ratio.","tags":"MATLAB, Structures, Optimization","img":""},{"title":"Temperature Sensor Box","date":"Feb 2025 – Apr 2025","desc":"Programmed an Arduino Uno to read a TMP-36 sensor and alert users to temperature changes.\nDesigned the CAD enclosure and wired and soldered every component.","tags":"Arduino, Soldering, CAD","img":""},{"title":"Terrier Motorsport","date":"Sep 2024 – Present · Aerodynamics/Bodyworks","desc":"Modelled brackets and nosecones in SolidWorks and Fusion 360.\nBuilt a push-bar with manual and waterjet mills and welding.\nManufactured the car's fibreglass nosecone from foam sheets, automotive bondo, and fibreglass.","tags":"SolidWorks, Fusion 360, Welding, Composites","img":""}]},"experience":{"title":"Experience","show":true,"layout":"list","body":"","items":[{"title":"Secretary, Society of Asian Scientists and Engineers","date":"Sep 2024 – Present","desc":"Organized events with 100+ attendees and ran a biweekly MailChimp newsletter.\nLaunched fundraisers generating over $1,600 in sales, plus a large-scale merchandise launch.","tags":"","img":""},{"title":"Tutor Mentor, BU Upward Bound","date":"Jun 2025 – Aug 2025","desc":"Mentored 7 high school students through an engineering lab and a successful final presentation.\nDesigned group activities to boost engagement.","tags":"","img":""},{"title":"Assistant, BU Interlibrary Loan Office","date":"Sep 2024 – Present","desc":"Handled every step of the loan process: receiving books, writing condition reports, photographing, checking out and in, and retrieving books.","tags":"","img":""}]},"skills":{"title":"Skills","show":true,"layout":"list","body":"","items":[{"title":"CAD & design","date":"","desc":"","tags":"SolidWorks, Fusion 360, Onshape, Bambu Studio","img":""},{"title":"Fabrication","date":"","desc":"","tags":"Laser cutting & engraving, Manual mill, CNC machining, 3D printing, Welding","img":""},{"title":"Programming & tools","date":"","desc":"","tags":"MATLAB, Python, Java, JavaScript, Arduino Uno, Office, Google Suite","img":""}]},"resume":{"title":"Résumé","file":"","name":"resume.pdf"},"contact":{"title":"Contact","intro":"","email":"rhuynh1@bu.edu","endpoint":""},"footer":"© 2026 Royce Huynh · Boston, MA","page2":{"title":"Projects","allTitle":"All projects","intro":""}}</script>
 <script>
+/* create any missing page pieces so the site can never be blank */
+const mk=(tag,id,parent=document.body)=>document.getElementById(id)||parent.appendChild(Object.assign(document.createElement(tag),{id}));
+mk('div','site');mk('div','ed');mk('style','theme',document.head);
+if(!document.getElementById('fab')){mk('button','fab').textContent='✎'}
 const $=s=>document.querySelector(s),ed=$('#ed');
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const clone=o=>JSON.parse(JSON.stringify(o)),DEF=JSON.parse($('#data').textContent),KEY='portfolio-draft-v5';
+const clone=o=>JSON.parse(JSON.stringify(o)),KEY='portfolio-draft-v5';
+const DEF=(()=>{try{return JSON.parse($('#data').textContent)}catch(e){console.error('Could not read #data',e);return {}}})();
 const lines=t=>String(t||'').split('\n').map(x=>x.trim()).filter(Boolean);
 const chips=t=>String(t||'').split(',').map(x=>x.trim()).filter(Boolean);
 /* "www.site.com" becomes a working link; javascript:/data: links are blocked */
@@ -44,6 +31,14 @@ function blobUrl(d){if(!d)return '';if(!d.startsWith('data:'))return d;if(BLOBS.
 
 /* Fills in any fields your saved data doesn't have yet (so old data keeps working) */
 function norm(o){
+ o.theme=Object.assign({logo:'Portfolio',navLabel:'Projects',linkedin:'',github:'',instagram:'',bg:'#293851',tx:'#c6d4e7',mu:'#add5f5',ac:'#fafafa',hf:'Georgia',bf:'Arial',fs:17,lh:1.6},o.theme||{});
+ o.hero=Object.assign({title:'',bio:'',img:''},o.hero||{});
+ o.about=Object.assign({title:'About',text:''},o.about||{});
+ o.contact=Object.assign({title:'Contact',intro:'',email:'',endpoint:''},o.contact||{});
+ o.resume=Object.assign({title:'Resume',intro:'',file:'',name:'resume.pdf'},o.resume||{});
+ o.skills=Object.assign({title:'Skills',items:[]},o.skills||{});o.skills.items=o.skills.items||[];
+ o.projects=Object.assign({title:'Projects',cta:'See all projects →',featured:3,items:[]},o.projects||{});o.projects.items=o.projects.items||[];
+ o.footer=o.footer??'';
  o.page2=Object.assign({title:'Projects & CAD',intro:'',allTitle:'All Projects'},o.page2||{});
  o.resources=Object.assign({title:'CAD Files & Resources',intro:'',items:[]},o.resources||{});
  o.resources.items=o.resources.items||[];
@@ -65,7 +60,7 @@ const PRE={Slate:{bg:'#293851',tx:'#c6d4e7',mu:'#add5f5',ac:'#fafafa'},Ocean:{bg
 const ADD={'projects.items':{title:'New project',date:'',summary:'',desc:'Add details',tags:'',link:'',linkLabel:'Link →',img:'',body:'',media:[]},
  'projects.items.media':{type:'image',title:'',caption:'',src:''},
  'resources.items':{title:'New resource',type:'',desc:'',link:'',linkLabel:'Open files →',img:''},
- 'experience.items':{title:'New experience',date:'',desc:''}, 'skills.items':{title:'New category',tags:''}};
+ 'skills.items':{title:'New category',tags:''}};
 const PH='## Overview\nWhat the project was and why it mattered.\n## My role\nWhat I owned and who I worked with.\n## Decisions & judgment\n- A choice I made, the options I weighed, and why I picked this one.\n## Results\nWhat worked, with numbers if you have them.\n## What I would change\nWhat I learned.';
 
 /* ---------- page styles (added by this script) ---------- */
@@ -209,8 +204,7 @@ function site(){
  const resume=['resume',`<section class="sec"><div class="wrap"><h2>${esc(R.title)}</h2>${R.intro?`<p class="rintro">${esc(R.intro)}</p>`:''}${u?`<div class="rbtns"><a class="btn" href="${u}" target="_blank" rel="noopener">Open in new tab</a><a class="btn" href="${u}" download="${esc(R.name||'resume.pdf')}">Download PDF</a></div><iframe class="rframe" src="${u}#view=FitH" title="Resume"></iframe>`:`<div class="img-placeholder rph"><div class="img-placeholder-text"><div>📄</div><div>RESUME</div><div>Upload a PDF in the editor (Content → Resume)</div></div></div>`}</div></section>`];
  const skills=['skills',`<section class="sec"><div class="wrap"><h2>${esc(K.title)}</h2>${K.items.map(x=>`<article class="xrow"><div class="xl"><h3>${esc(x.title)}</h3></div><div class="xr">${tg(x.tags)}</div></article>`).join('')}</div></section>`];
  const contact=['contact',`<section class="contact"><h2>${esc(c.title)}</h2><p class="intro">${esc(c.intro)}</p><form class="cform"><label>Name<input name="name" type="text" required placeholder="Your name"></label><label>Email<input name="email" type="email" required placeholder="you@example.com"></label><label>Message<textarea name="message" required placeholder="Write your message..."></textarea></label><button type="submit">Send message</button><p class="cstat" role="status"></p></form></section>`];
- const experience=['experience',`<section class="sec"><div class="wrap"><h2>${esc(S.experience.title)}</h2>${S.experience.items.map(x=>`<article class="xrow"><h3>${esc(x.title)}</h3><p class="pmeta">${esc(x.date)}</p>${ul(x.desc)}</article>`).join('')}</div></section>`];
- mount([hdr,hero,about,feat,...(S.experience.items.length?[experience]:[]),...(u?[resume]:[]),skills,contact,ftr]);
+ mount([hdr,hero,about,feat,resume,skills,contact,ftr]);
 }
 
 function theme(){
@@ -281,7 +275,6 @@ function build(){
  D('about','About (centered)',F.t('Title','about.title')+F.a('Text (one paragraph per line)','about.text',7))+
  D('fp','Featured projects section',F.t('Section title','projects.title')+F.r('How many to show (from top of the list)','projects.featured',1,6)+F.t('Button text','projects.cta'))+
  D('rs','Resume (PDF)',F.t('Section title','resume.title')+F.a('Intro text','resume.intro',2)+F.pdf())+
- list('experience','Experience',F.t('Section title','experience.title'),q=>F.t('Role',q+'title')+F.t('Dates',q+'date')+F.a('Highlights',q+'desc',4),x=>x.title||'Experience','')+
  list('skills','Skills',F.t('Section title','skills.title'),q=>F.t('Category',q+'title')+F.a('Skills (comma separated)',q+'tags',3),x=>x.title||'Category','')+
  D('ct','Contact',F.t('Title','contact.title')+F.a('Intro text','contact.intro',2)+F.t('Your email','contact.email','email')+F.t('Form endpoint URL (optional)','contact.endpoint')+`<p class="note">Leave the endpoint blank and the form opens the visitor's email app. Paste a Formspree URL to get messages in your inbox instead.</p>`)+
  '<h4>Projects directory & project pages</h4>'+
@@ -347,7 +340,7 @@ function route(){
 if(location.protocol==='file:')document.body.classList.add('local');
 $('#fab').addEventListener('click',()=>{location.hash='#edit'});
 addEventListener('hashchange',route);
-route();
+try{route()}catch(err){
+ console.error(err);
+ $('#site').innerHTML='<div style="padding:40px;font:16px system-ui;color:#fff;background:#b00020">Site error: '+esc(err.message)+'<br><small>Press F12 → Console for details.</small></div>'}
 </script>
-
-</body></html>
