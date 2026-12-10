@@ -6,84 +6,80 @@
   <title>Portfolio</title>
   <style id="theme"></style>
   <style>
-    :root {
-      --bg: #293851;
-      --tx: #c6d4e7;
-      --mu: #add5f5;
-      --ac: #fafafa;
-      --bd: color-mix(in srgb, #c6d4e7 20%, transparent);
-      --hf: Georgia, system-ui, sans-serif;
-      --bf: Arial, system-ui, sans-serif;
-      --fs: 17px;
-      --lh: 1.6;
-    }
     *, *::before, *::after { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: var(--bf);
-      font-size: var(--fs);
-      line-height: var(--lh);
-      color: var(--tx);
-      background: var(--bg);
+      font-family: var(--bf, Arial, system-ui, sans-serif);
+      font-size: var(--fs, 17px);
+      line-height: var(--lh, 1.6);
+      color: var(--tx, #c6d4e7);
+      background: var(--bg, #293851);
     }
-    a { color: var(--ac); text-decoration: none; }
+    a { color: var(--ac, #fafafa); text-decoration: none; }
     a:hover { opacity: 0.85; }
-    .wrap { max-width: 1060px; margin: 0 auto; padding: 0 24px; }
-    .sec { padding: 64px 0; border-top: 1px solid var(--bd); }
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+    .sec { padding: 64px 0; border-top: 1px solid var(--bd, rgba(198,212,231,.2)); }
 
     header {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 22px 24px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 16px;
-      padding: 20px 24px;
-      max-width: 1060px;
-      margin: 0 auto;
+      flex-wrap: wrap;
     }
-    .logo { font-family: var(--hf); font-size: 1.35rem; font-weight: 700; color: var(--tx); }
-    header nav { display: flex; gap: 18px; flex-wrap: wrap; align-items: center; }
-    header nav a { color: var(--mu); font-size: 0.95rem; }
-    header nav a.on, header nav a:hover { color: var(--ac); }
+    .logo { font-family: var(--hf, Georgia, serif); font-size: 1.35rem; font-weight: 700; color: var(--tx); }
+    header nav { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+    header nav a { color: var(--mu, #add5f5); font-size: 0.95rem; }
+    header nav a.on, header nav a:hover { color: var(--ac, #fafafa); }
 
     .hero {
-      max-width: 1060px;
+      max-width: 1080px;
       margin: 0 auto;
-      padding: 32px 24px 64px;
+      padding: 36px 24px 64px;
       display: grid;
       grid-template-columns: 320px 1fr;
-      gap: 40px;
+      gap: 44px;
       align-items: center;
     }
     .hero-image img, .hero-image .img-placeholder {
       width: 100%;
       aspect-ratio: 4/5;
       object-fit: cover;
-      border-radius: 10px;
+      border-radius: 8px;
       display: block;
     }
     .hero-content h1 {
-      font-family: var(--hf);
-      font-size: clamp(2rem, 4.5vw, 3.2rem);
-      line-height: 1.1;
-      margin: 0 0 16px;
+      font-family: var(--hf, Georgia, serif);
+      font-size: clamp(2.1rem, 4.5vw, 3.4rem);
+      line-height: 1.08;
+      margin: 0 0 14px;
     }
     .hero-content p { margin: 0; color: var(--mu); }
 
-    .about, .contact { max-width: 760px; margin: 0 auto; padding: 56px 24px; border-top: 1px solid var(--bd); }
+    .about, .contact {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 60px 24px;
+      border-top: 1px solid var(--bd);
+    }
+    .about { text-align: center; }
     .about h2, .contact h2, .sec h2, .phead h1 {
-      font-family: var(--hf);
+      font-family: var(--hf, Georgia, serif);
       font-size: 2rem;
       margin: 0 0 20px;
     }
     .phead { padding: 48px 0 24px; }
-    .phead p, .rintro { color: var(--mu); max-width: 700px; }
+    .phead p, .rintro { color: var(--mu); max-width: 720px; }
 
     .project {
       display: grid;
-      grid-template-columns: 260px 1fr;
-      gap: 28px;
+      grid-template-columns: 280px 1fr;
+      gap: 32px;
       align-items: start;
-      margin-bottom: 36px;
+      margin-bottom: 40px;
     }
     .project-image img, .project-image .img-placeholder {
       width: 100%;
@@ -92,12 +88,12 @@
       border-radius: 8px;
       display: block;
     }
-    .project-title { margin: 0 0 6px; font-family: var(--hf); font-size: 1.4rem; }
+    .project-title { font-family: var(--hf, Georgia, serif); font-size: 1.5rem; margin: 0 0 6px; }
     .pmeta { color: var(--mu); font-size: 0.9rem; margin: 0 0 12px; }
-    .tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
+    .tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; padding: 0; }
     .tags span {
-      font-size: 0.8rem;
-      padding: 3px 10px;
+      font-size: 0.82rem;
+      padding: 4px 10px;
       border: 1px solid var(--bd);
       border-radius: 999px;
       color: var(--mu);
@@ -126,12 +122,12 @@
       flex-direction: column;
     }
     .pcard .cb { padding: 16px; }
-    .pcard h3 { margin: 0 0 6px; font-family: var(--hf); }
+    .pcard h3 { font-family: var(--hf, Georgia, serif); margin: 0 0 6px; }
 
     .res {
       display: grid;
-      grid-template-columns: 180px 1fr;
-      gap: 20px;
+      grid-template-columns: 200px 1fr;
+      gap: 22px;
       margin-bottom: 24px;
       padding-bottom: 24px;
       border-bottom: 1px solid var(--bd);
@@ -146,10 +142,10 @@
     .rtype { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--mu); margin-bottom: 4px; }
 
     .rbtns { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
-    .rframe { width: 100%; height: 540px; border: 1px solid var(--bd); border-radius: 8px; background: #fff; }
+    .rframe { width: 100%; height: 560px; border: 1px solid var(--bd); border-radius: 8px; background: #fff; }
     .rph { height: 220px; }
 
-    .xrow { display: flex; flex-wrap: wrap; gap: 16px 32px; align-items: baseline; padding: 14px 0; border-bottom: 1px solid var(--bd); }
+    .xrow { display: flex; flex-wrap: wrap; gap: 14px 32px; align-items: baseline; padding: 14px 0; border-bottom: 1px solid var(--bd); }
     .xl h3 { margin: 0; font-size: 1.05rem; }
 
     .cform { display: grid; gap: 14px; }
@@ -163,7 +159,7 @@
       color: var(--tx);
       font: inherit;
     }
-    .cform textarea { min-height: 110px; resize: vertical; }
+    .cform textarea { min-height: 120px; resize: vertical; }
     .cform button {
       justify-self: start;
       padding: 10px 18px;
@@ -178,7 +174,7 @@
     .cstat { color: var(--mu); font-size: 0.9rem; margin: 0; }
 
     footer {
-      max-width: 1060px;
+      max-width: 1080px;
       margin: 0 auto;
       padding: 32px 24px 64px;
       border-top: 1px solid var(--bd);
@@ -198,7 +194,6 @@
       font-size: 0.85rem;
     }
 
-    /* Editor & FAB */
     #fab {
       position: fixed;
       right: 20px;
@@ -269,90 +264,7 @@
   </style>
 </head>
 <body>
-  <div id="site"></div>
-  <div id="ed"></div>
-  <button id="fab" type="button" aria-label="Edit site">✎</button>
-
-  <script id="data" type="application/json">
-  {
-    "theme": {
-      "logo": "Alex Rivera",
-      "navLabel": "Projects",
-      "linkedin": "",
-      "github": "",
-      "instagram": "",
-      "bg": "#293851",
-      "tx": "#c6d4e7",
-      "mu": "#add5f5",
-      "ac": "#fafafa",
-      "hf": "Georgia",
-      "bf": "Arial",
-      "fs": 17,
-      "lh": 1.6
-    },
-    "hero": {
-      "title": "Mechanical & Product Designer",
-      "bio": "Building practical hardware, CAD assemblies, and clean digital interfaces.",
-      "img": ""
-    },
-    "about": {
-      "title": "About",
-      "text": "Write a short paragraph about your background, focus areas, and what you enjoy building.\nClick the pencil icon in the bottom-right corner to edit everything directly in your browser and export a new index.html."
-    },
-    "projects": {
-      "title": "Featured Projects",
-      "cta": "See all projects →",
-      "featured": 3,
-      "items": [
-        {
-          "title": "Sample Project",
-          "slug": "sample-project",
-          "date": "2026",
-          "summary": "A starter project card you can customize or replace in the editor.",
-          "desc": "Designed core enclosure and tolerances\nValidated prototype fit and assembly flow",
-          "tags": "CAD, Prototyping, Design",
-          "link": "",
-          "linkLabel": "Link →",
-          "img": "",
-          "body": "",
-          "media": []
-        }
-      ]
-    },
-    "resume": {
-      "title": "Resume",
-      "intro": "",
-      "file": "",
-      "name": "resume.pdf"
-    },
-    "skills": {
-      "title": "Skills",
-      "items": [
-        {
-          "title": "Tools & CAD",
-          "tags": "SolidWorks, Fusion 360, Git"
-        }
-      ]
-    },
-    "contact": {
-      "title": "Contact",
-      "intro": "Get in touch about roles, collaborations, or project inquiries.",
-      "email": "hello@example.com",
-      "endpoint": ""
-    },
-    "page2": {
-      "title": "Projects & CAD",
-      "intro": "Browse all projects and engineering resources.",
-      "allTitle": "All Projects"
-    },
-    "resources": {
-      "title": "CAD Files & Resources",
-      "intro": "",
-      "items": []
-    },
-    "footer": "© 2026 Portfolio"
-  }
-  </script>
+  <script id="data" type="application/json">{}</script>
 
   <script>
   /* create any missing page pieces so the site can never be blank */
@@ -362,7 +274,7 @@
   const $=s=>document.querySelector(s),ed=$('#ed');
   const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const clone=o=>JSON.parse(JSON.stringify(o)),KEY='portfolio-draft-v5';
-  const DEF=(()=>{try{return JSON.parse($('#data')?.textContent||'{}')}catch(e){console.error('Could not read #data',e);return {}}})();
+  const DEF=(()=>{try{return JSON.parse($('#data').textContent)}catch(e){console.error('Could not read #data',e);return {}}})();
   const lines=t=>String(t||'').split('\n').map(x=>x.trim()).filter(Boolean);
   const chips=t=>String(t||'').split(',').map(x=>x.trim()).filter(Boolean);
   /* "www.site.com" becomes a working link; javascript:/data: links are blocked */
@@ -387,7 +299,6 @@
 
   /* Fills in any fields your saved data doesn't have yet (so old data keeps working) */
   function norm(o){
-   o=o||{};
    o.theme=Object.assign({logo:'Portfolio',navLabel:'Projects',linkedin:'',github:'',instagram:'',bg:'#293851',tx:'#c6d4e7',mu:'#add5f5',ac:'#fafafa',hf:'Georgia',bf:'Arial',fs:17,lh:1.6},o.theme||{});
    o.hero=Object.assign({title:'',bio:'',img:''},o.hero||{});
    o.about=Object.assign({title:'About',text:''},o.about||{});
@@ -677,8 +588,7 @@
    const d=document.documentElement.cloneNode(true);
    d.querySelector('#site').innerHTML='';d.querySelector('#ed').innerHTML='';d.querySelector('#theme').textContent='';
    d.querySelector('#gf')?.remove();d.querySelector('#x4')?.remove();d.querySelector('body').className='';
-   const dataEl=d.querySelector('#data')||d.body.appendChild(Object.assign(d.createElement('script'),{id:'data',type:'application/json'}));
-   dataEl.textContent=JSON.stringify(S).replace(/</g,'\\u003c');
+   d.querySelector('#data').textContent=JSON.stringify(S).replace(/</g,'\\u003c');
    const a=document.createElement('a');
    a.href=URL.createObjectURL(new Blob(['<!DOCTYPE html>\n'+d.outerHTML],{type:'text/html'}));
    a.download='index.html';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
