@@ -23,9 +23,18 @@ function blobUrl(d){if(!d)return '';if(!d.startsWith('data:'))return d;if(BLOBS.
  try{const i=d.indexOf(','),m=(d.slice(5,i).split(';')[0])||'application/pdf',bin=atob(d.slice(i+1)),u8=new Uint8Array(bin.length);
   for(let k=0;k<bin.length;k++)u8[k]=bin.charCodeAt(k);
   const url=URL.createObjectURL(new Blob([u8],{type:m}));BLOBS.set(d,url);return url}catch(e){return ''}}
-
+const BASE={theme:{bg:'#293851',tx:'#c6d4e7',mu:'#add5f5',ac:'#fafafa',hf:'Georgia',bf:'Merriweather',fs:19,lh:1.5,logo:'Royce Huynh',navLabel:'Projects & CAD',linkedin:'',github:'',instagram:''},
+ hero:{title:'',bio:'',img:''},about:{title:'About Me',text:''},
+ projects:{title:'Featured Projects',featured:3,cta:'View all projects & CAD files →',items:[]},
+ resume:{title:'Resume',intro:'',file:'',name:'resume.pdf'},
+ skills:{title:'Skills',items:[]},
+ contact:{title:'Get in touch',intro:'',email:'rhuynh1@bu.edu',endpoint:''},
+ page2:{title:'Projects & CAD',intro:'',allTitle:'All Projects'},
+ resources:{title:'CAD Files & Resources',intro:'',items:[]},footer:''};
+const fill=(o,d)=>{for(const k in d){if(o[k]==null)o[k]=clone(d[k]);else if(d[k]&&typeof d[k]=='object'&&!Array.isArray(d[k]))fill(o[k],d[k])}return o};
 /* Fills in any fields your saved data doesn't have yet (so old data keeps working) */
 function norm(o){
+ fill(o,BASE);
  o.page2=Object.assign({title:'Projects & CAD',intro:'',allTitle:'All Projects'},o.page2||{});
  o.resources=Object.assign({title:'CAD Files & Resources',intro:'',items:[]},o.resources||{});
  o.resources.items=o.resources.items||[];
