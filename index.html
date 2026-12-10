@@ -1,13 +1,14 @@
 <script>
 /* create any missing page pieces so the site can never be blank */
-const mk=(tag,id,parent=document.body)=>document.getElementById(id)||parent.appendChild(Object.assign(document.createElement(tag),{id}));
+if(!document.head){document.documentElement.insertBefore(document.createElement('head'),document.body)}
+if(!document.body){document.documentElement.appendChild(document.createElement('body'))}
+const mk=(tag,id,parent=(tag==='style'?document.head:document.body))=>document.getElementById(id)||parent.appendChild(Object.assign(document.createElement(tag),{id}));
 mk('div','site');mk('div','ed');mk('style','theme',document.head);
 if(!document.getElementById('fab')){mk('button','fab').textContent='✎'}
 const $=s=>document.querySelector(s),ed=$('#ed');
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const clone=o=>JSON.parse(JSON.stringify(o)),KEY='portfolio-draft-v5';
-const DEF=(()=>{try{return JSON.parse($('#data').textContent)}catch(e){console.error('Could not read #data',e);return {}}})();
-const clone=o=>JSON.parse(JSON.stringify(o)),DEF=JSON.parse($('#data').textContent),KEY='portfolio-draft-v5';
+const DEF=(()=>{try{const data=$('#data');return data?JSON.parse(data.textContent):{}}catch(e){console.error('Could not read #data',e);return {}}})();
 const lines=t=>String(t||'').split('\n').map(x=>x.trim()).filter(Boolean);
 const chips=t=>String(t||'').split(',').map(x=>x.trim()).filter(Boolean);
 /* "www.site.com" becomes a working link; javascript:/data: links are blocked */
@@ -29,19 +30,25 @@ function blobUrl(d){if(!d)return '';if(!d.startsWith('data:'))return d;if(BLOBS.
  try{const i=d.indexOf(','),m=(d.slice(5,i).split(';')[0])||'application/pdf',bin=atob(d.slice(i+1)),u8=new Uint8Array(bin.length);
   for(let k=0;k<bin.length;k++)u8[k]=bin.charCodeAt(k);
   const url=URL.createObjectURL(new Blob([u8],{type:m}));BLOBS.set(d,url);return url}catch(e){return ''}}
-const BASE={theme:{bg:'#293851',tx:'#c6d4e7',mu:'#add5f5',ac:'#fafafa',hf:'Georgia',bf:'Merriweather',fs:19,lh:1.5,logo:'Royce Huynh',navLabel:'Projects & CAD',linkedin:'',github:'',instagram:''},
- hero:{title:'',bio:'',img:''},about:{title:'About Me',text:''},
- projects:{title:'Featured Projects',featured:3,cta:'View all projects & CAD files →',items:[]},
+const BASE={theme:{bg:'#10263d',tx:'#edf4f8',mu:'#b2c5d5',ac:'#79c6ef',hf:'Georgia',bf:'Trebuchet MS',fs:18,lh:1.6,logo:'Royce Huynh',navLabel:'Projects & CAD',linkedin:'',github:'',instagram:''},
+ hero:{title:'Design. Build. Test.',bio:'Mechanical engineering student at Boston University focused on CAD, fabrication, prototyping, and mechanical systems that solve real problems.',img:''},about:{title:'About Me',text:'I am a mechanical engineering student who enjoys owning a project from the first sketch to the finished hardware. My work spans SolidWorks and Fusion 360, laser cutting and 3D printing, machining, MATLAB, and Arduino systems.\nI am especially interested in race-car engineering, manufacturing, and practical product design.'},
+ projects:{title:'Featured Projects',featured:3,cta:'View all projects & CAD files →',items:[
+ {title:'Automatic Color Sorter',slug:'automatic-color-sorter',date:'Sep 2025 - Dec 2025 · Mechanical Lead',summary:'A sensor-driven sorting system designed, fabricated, and assembled within a $200 budget.',desc:'Designed the enclosure and conveyor system in CAD\nIntegrated motors, sensors, circuitry, and 3D-printed components\nCoordinated the final assembly as mechanical lead',tags:'CAD, Laser cutting, 3D printing, Team lead',link:'',linkLabel:'View project →',img:'',body:'## Overview\nDesigned and built an automatic sorter for M&M and Skittles using a conveyor, sensors, motors, and a laser-cut enclosure.\n## My role\nLed mechanical design and assembly, coordinated component integration, and helped keep the system within budget.\n## Decisions & judgment\n- Used 3D-printed custom interfaces where standard parts would not provide the needed fit.\n- Designed the enclosure around the full sensor and actuator package to simplify assembly.\n## Results\nDelivered a fully functioning prototype with all mechanical and electrical subsystems integrated.',media:[]},
+ {title:'Acrylic Truss Design',slug:'acrylic-truss',date:'Jan 2025 - May 2025',summary:'A load-optimized acrylic truss with verified capacity 130% above the design requirement.',desc:'Managed the truss design and fabrication\nDeveloped MATLAB analysis for critical member loading\nOptimized load-to-cost ratio',tags:'MATLAB, Structures, Optimization',link:'',linkLabel:'View project →',img:'',body:'## Overview\nDesigned and constructed an acrylic truss with a measured loading capacity of 42.38 oz or greater.\n## My role\nManaged the design process, used MATLAB to verify member strength, and optimized the structure for both performance and cost.\n## Results\nAchieved capacity 130% above the minimum requirement.',media:[]},
+ {title:'Terrier Motorsport',slug:'terrier-motorsport',date:'Sep 2024 - Present · Aerodynamics / Bodyworks',summary:'Composite and fabricated bodywork systems for a student-built race car.',desc:'Modelled brackets and nosecones in SolidWorks and Fusion 360\nBuilt a push-bar with manual mill, waterjet, and welding\nManufactured a fibreglass nosecone',tags:'SolidWorks, Fusion 360, Welding, Composites',link:'',linkLabel:'View project →',img:'',body:'## Overview\nContributing to the aerodynamics and bodyworks package for Terrier Motorsport.\n## My role\nDesigned brackets and nosecone geometry, fabricated metal components, and manufactured composite bodywork.\n## Decisions & judgment\nUsed foam tooling and fibreglass layups to create repeatable, lightweight external bodywork.',media:[]}
+ ]},
  resume:{title:'Resume',intro:'',file:'',name:'resume.pdf'},
- skills:{title:'Skills',items:[]},
- contact:{title:'Get in touch',intro:'',email:'rhuynh1@bu.edu',endpoint:''},
+ skills:{title:'Skills',items:[
+ {title:'CAD & design',tags:'SolidWorks, Fusion 360, Onshape, Bambu Studio'},
+ {title:'Fabrication',tags:'Laser cutting, Manual milling, 3D printing, Welding, Composites'},
+ {title:'Programming & analysis',tags:'MATLAB, Python, Java, JavaScript, Arduino'}]},
+ contact:{title:'Get in touch',intro:'Interested in mechanical engineering, fabrication, or a summer internship? Send me a note.',email:'rhuynh1@bu.edu',endpoint:''},
  page2:{title:'Projects & CAD',intro:'',allTitle:'All Projects'},
- resources:{title:'CAD Files & Resources',intro:'',items:[]},footer:''};
+ resources:{title:'CAD Files & Resources',intro:'CAD exports and fabrication files will live here.',items:[]},footer:'© 2026 Royce Huynh · Boston, MA'};
 const fill=(o,d)=>{for(const k in d){if(o[k]==null)o[k]=clone(d[k]);else if(d[k]&&typeof d[k]=='object'&&!Array.isArray(d[k]))fill(o[k],d[k])}return o};
 /* Fills in any fields your saved data doesn't have yet (so old data keeps working) */
 function norm(o){
- function norm(o){
- o.theme=Object.assign({logo:'Portfolio',navLabel:'Projects',linkedin:'',github:'',instagram:'',bg:'#293851',tx:'#c6d4e7',mu:'#add5f5',ac:'#fafafa',hf:'Georgia',bf:'Arial',fs:17,lh:1.6},o.theme||{});
+ o.theme=Object.assign({logo:'Royce Huynh',navLabel:'Projects & CAD',linkedin:'',github:'',instagram:'',bg:'#10263d',tx:'#edf4f8',mu:'#b2c5d5',ac:'#79c6ef',hf:'Georgia',bf:'Trebuchet MS',fs:17,lh:1.6},o.theme||{});
  o.hero=Object.assign({title:'',bio:'',img:''},o.hero||{});
  o.about=Object.assign({title:'About',text:''},o.about||{});
  o.contact=Object.assign({title:'Contact',intro:'',email:'',endpoint:''},o.contact||{});
@@ -61,7 +68,7 @@ function norm(o){
   if(!p.slug)p.slug=slugify(p.title)||'project'});
  return o}
 
-let S=norm(clone(DEF)),tab='style',EDIT=false,PAGE='home',SLUG='',TAGF='',SAVEERR=false,SL=[];const OPEN=new Set(['c']);
+let S=norm(fill(clone(DEF),clone(BASE))),tab='style',EDIT=false,PAGE='home',SLUG='',TAGF='',SAVEERR=false,SL=[];const OPEN=new Set(['c']);
 const get=p=>p.split('.').reduce((o,k)=>o?.[k],S);
 const set=(p,v)=>{const a=p.split('.'),l=a.pop();a.reduce((o,k)=>o[k],S)[l]=v};
 const FONTS=['Arial','Georgia','Courier New','Trebuchet MS','Verdana','Inter','DM Sans','Poppins','Oswald','Playfair Display','Merriweather'];
@@ -75,6 +82,34 @@ const PH='## Overview\nWhat the project was and why it mattered.\n## My role\nWh
 
 /* ---------- page styles (added by this script) ---------- */
 const CSS=`
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;min-height:100vh;color:var(--tx,#eef3f8);background:var(--bg,#10263d);font-family:var(--bf,Arial),sans-serif;font-size:var(--fs,17px);line-height:var(--lh,1.65)}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background-image:linear-gradient(color-mix(in srgb,var(--ac,#7fd1ff) 7%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--ac,#7fd1ff) 7%,transparent) 1px,transparent 1px);background-size:40px 40px}
+body.editing #site{margin-right:380px}
+#site{min-height:100vh}
+img{max-width:100%}
+.wrap{width:min(1120px,calc(100% - 48px));margin:0 auto}
+.sec{padding:82px 0;border-top:1px solid var(--bd)}
+.sec>.wrap>h2,.about h2,.contact h2{font-family:var(--hf,Georgia),serif;font-size:clamp(2rem,4vw,3.2rem);line-height:1.05;margin:0 0 36px;letter-spacing:-.025em}
+header{width:min(1120px,calc(100% - 48px));margin:0 auto;height:76px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--bd)}
+.logo{font-family:var(--hf,Georgia),serif;font-size:1.15rem;font-weight:700;color:var(--tx);letter-spacing:.02em}
+nav{display:flex;align-items:center;gap:22px}nav a,.soc{color:var(--mu);font-size:.9rem;text-decoration:none}nav a:hover,.soc:hover{color:var(--ac)}
+.hero{width:min(1120px,calc(100% - 48px));margin:0 auto;min-height:540px;display:grid;grid-template-columns:minmax(280px,1.15fr) minmax(300px,.85fr);gap:72px;align-items:center;padding:64px 0}
+.hero-image{height:430px}.hero-image img,.hero-image .img-placeholder{width:100%;height:100%;object-fit:cover;border:1px solid var(--bd);border-radius:8px}
+.hero-content{max-width:580px}.hero-content h1{font-family:var(--hf,Georgia),serif;font-size:clamp(3rem,6vw,5.8rem);line-height:.96;margin:0 0 24px;letter-spacing:-.035em}.hero-content p{max-width:40em;color:var(--mu);font-size:1.12em;margin:0}
+.about{max-width:760px;margin:0 auto;padding:82px 24px;text-align:center}.about p{max-width:58ch;margin:0 auto 18px;color:var(--mu)}
+.project{display:grid;grid-template-columns:340px 1fr;gap:48px;align-items:start;padding:38px 0;border-top:1px solid var(--bd)}
+.project:first-of-type{border-top:0;padding-top:0}.project-image img,.project-image .img-placeholder{width:100%;aspect-ratio:4/5;object-fit:cover;border:1px solid var(--bd);border-radius:8px}.project-title{font-family:var(--hf,Georgia),serif;font-size:2rem;margin:0 0 6px}.project-content ul{margin:18px 0;padding-left:20px}.project-content li{margin:7px 0;color:var(--mu)}
+.pmeta{color:var(--mu);font-size:.86rem;margin:0 0 14px}.tags{display:flex;flex-wrap:wrap;gap:7px;margin:14px 0}.tags span{border:1px solid var(--bd);border-radius:99px;padding:4px 11px;color:var(--mu);font-size:.78rem}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:9px 16px;border:1px solid var(--ac);border-radius:6px;background:var(--ac);color:var(--bg)!important;text-decoration:none;font-size:.9rem;font-weight:700}.btn:hover{filter:brightness(.92);opacity:1}.plink,.cta{margin:18px 0 0}.cta{text-align:center}
+.img-placeholder{display:grid;place-items:center;background:color-mix(in srgb,var(--ac) 8%,var(--bg));border:1px dashed var(--bd)!important;color:var(--mu);text-align:center}.img-placeholder-text div:first-child{font-size:2rem}.img-placeholder-text div:nth-child(2){font-size:.72rem;font-weight:800;letter-spacing:.12em}.img-placeholder-text div:last-child{font-size:.78rem}
+.phead{padding:72px 0 36px}.phead h1{font-family:var(--hf,Georgia),serif;font-size:clamp(3rem,7vw,5.5rem);line-height:.95;margin:0 0 20px}.phead p{max-width:48em;color:var(--mu)}
+.pgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}.pcard{border-top:1px solid var(--bd);padding-top:18px}.pcard h3{font-family:var(--hf,Georgia),serif;font-size:1.35rem;margin:0 0 6px}.cb{padding:18px 0 0}
+.res{display:grid;grid-template-columns:240px 1fr;gap:28px;align-items:center;padding:24px 0;border-top:1px solid var(--bd)}.res-img img,.res-img .img-placeholder{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px}.rtype{color:var(--ac);font-size:.78rem;text-transform:uppercase;letter-spacing:.08em}.rintro{color:var(--mu)}.rbtns{display:flex;gap:10px;margin-bottom:18px}.rframe{width:100%;height:78vh;border:1px solid var(--bd);border-radius:8px;background:#fff}.rph{max-width:760px;height:280px}
+.xrow{display:grid;grid-template-columns:220px 1fr;gap:28px;padding:18px 0;border-top:1px solid var(--bd)}.xl h3{font-size:1rem;margin:0}.xr .tags{margin:0}
+.contact{max-width:640px;margin:0 auto;padding:82px 24px;text-align:center}.contact .intro{color:var(--mu);margin:0 auto 28px}.cform{display:grid;gap:16px;text-align:left}.cform label{display:grid;gap:6px;color:var(--mu);font-size:.86rem}.cform input,.cform textarea{width:100%;padding:12px 14px;border:1px solid var(--bd);border-radius:6px;background:color-mix(in srgb,var(--tx) 4%,transparent);color:var(--tx);font:inherit}.cform textarea{min-height:130px}.cform button{justify-self:start;padding:11px 18px;border:1px solid var(--ac);border-radius:6px;background:var(--ac);color:var(--bg);font:inherit;font-weight:700}.cstat{color:var(--mu)}
+footer{text-align:center;padding:38px 24px;border-top:1px solid var(--bd);color:var(--mu);font-size:.85rem}
 .plinks{display:flex;gap:12px;flex-wrap:wrap;margin:18px 0 0}
 .btn.alt{border-color:var(--bd);color:var(--tx)}
 .btn.alt:hover{background:none;border-color:var(--ac);color:var(--ac)}
@@ -119,7 +154,10 @@ const CSS=`
 .mfile p{margin:.3em 0 0;color:var(--mu);font-size:.9em}
 .pjn{padding-top:20px;padding-bottom:80px}
 .pj-pn{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
-@media(max-width:800px){.pj-intro{flex-direction:column-reverse;gap:30px}.pj-cover{flex:none;width:100%;max-width:340px}.pjn{padding-bottom:40px}}
+ @media(max-width:800px){.hero{grid-template-columns:1fr;gap:28px;min-height:auto;padding:48px 0}.hero-image{height:360px}.project,.res{grid-template-columns:1fr}.pgrid{grid-template-columns:1fr 1fr}.project-image{max-width:340px}.xrow{grid-template-columns:1fr}.pj-intro{flex-direction:column-reverse;gap:30px}.pj-cover{flex:none;width:100%;max-width:340px}.pjn{padding-bottom:40px}header{height:68px}nav{gap:14px}.sec{padding:58px 0}}
+@media(max-width:560px){.wrap,header,.hero{width:min(100% - 32px,1120px)}.pgrid{grid-template-columns:1fr}.hero-image{height:300px}.hero-content h1{font-size:2.8rem}.project{gap:24px}.soc{display:none}.project-title{font-size:1.55rem}header{align-items:center}}
+#fab{display:block;position:fixed;right:18px;bottom:18px;width:46px;height:46px;border:0;border-radius:50%;background:var(--ac);color:var(--bg);font-size:20px;cursor:pointer;z-index:30;box-shadow:0 10px 30px #0005}
+#ed{display:none}body.editing #ed{display:flex;position:fixed;top:0;right:0;bottom:0;width:380px;z-index:40;flex-direction:column;background:#f7f8fa;color:#1d252c;font:13px/1.45 system-ui,sans-serif;box-shadow:-8px 0 30px #0004}#ed .eh{padding:12px 14px;background:#fff;border-bottom:1px solid #dbe0e5;display:grid;gap:8px}#ed .eb{overflow:auto;flex:1;padding:8px 14px 60px}#ed .btns{display:flex;gap:6px;flex-wrap:wrap}#ed button{font:inherit;padding:6px 10px;border:1px solid #bcc4cb;border-radius:5px;background:#fff;color:#1d252c;cursor:pointer}#ed button.p,#ed button.on{background:#1d252c;border-color:#1d252c;color:#fff}#ed label{display:grid;gap:4px;margin:9px 0;color:#4d5963;font-size:12px;font-weight:700}#ed input:not([type=range]):not([type=file]),#ed textarea,#ed select{width:100%;padding:7px 8px;border:1px solid #bbc3ca;border-radius:5px;background:#fff;color:#1d252c;font:inherit;font-weight:400}#ed input[type=color]{width:64px;height:32px;padding:0;border:1px solid #bbc3ca}#ed details{margin:8px 0;border:1px solid #dbe0e5;border-radius:6px;background:#fff;padding:0 10px}#ed summary{display:flex;justify-content:space-between;gap:8px;padding:10px 0;font-weight:700;cursor:pointer}#ed .ct{display:flex;gap:3px}#ed .ct button{padding:2px 7px}#ed .note{color:#697681;font-size:12px}#ed h4{margin:16px 0 4px}#savestat{color:#b00020;font-size:12px}
 `;
 {const st=$('#x4')||document.head.appendChild(Object.assign(document.createElement('style'),{id:'x4'}));st.textContent=CSS}
 
