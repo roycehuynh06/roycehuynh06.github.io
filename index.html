@@ -1,93 +1,12 @@
-<script>
-/* create any missing page pieces so the site can never be blank */
-if(!document.head){document.documentElement.insertBefore(document.createElement('head'),document.body)}
-if(!document.body){document.documentElement.appendChild(document.createElement('body'))}
-const mk=(tag,id,parent=(tag==='style'?document.head:document.body))=>document.getElementById(id)||parent.appendChild(Object.assign(document.createElement(tag),{id}));
-mk('div','site');mk('div','ed');mk('style','theme',document.head);
-if(!document.getElementById('fab')){mk('button','fab').textContent='✎'}
-const $=s=>document.querySelector(s),ed=$('#ed');
-const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const clone=o=>JSON.parse(JSON.stringify(o)),KEY='portfolio-draft-v5';
-const DEF=(()=>{try{const data=$('#data');return data?JSON.parse(data.textContent):{}}catch(e){console.error('Could not read #data',e);return {}}})();
-const lines=t=>String(t||'').split('\n').map(x=>x.trim()).filter(Boolean);
-const chips=t=>String(t||'').split(',').map(x=>x.trim()).filter(Boolean);
-/* "www.site.com" becomes a working link; javascript:/data: links are blocked */
-const fixUrl=u=>{u=String(u||'').trim();if(!u)return '';if(/^(javascript|data|vbscript):/i.test(u))return '#';
- if(/^[a-z][a-z0-9+.-]*:/i.test(u)||/^[/#.]/.test(u))return u;
- if(/^(www\.|[\w-]+\.(com|org|net|io|edu|dev|me|co)\b)/i.test(u))return 'https://'+u;return u};
-const imgSrc=u=>{u=String(u||'');return /^data:image\//i.test(u)?u:fixUrl(u)};
-const slugify=t=>String(t||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
-/* Turns a video/Drive/YouTube link into something embeddable */
-function embedOf(u){u=fixUrl(u);if(!u||u==='#')return null;let m;
- if(m=u.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{11})/))return{t:'i',s:'https://www.youtube.com/embed/'+m[1]};
- if(m=u.match(/vimeo\.com\/(?:video\/)?(\d+)/))return{t:'i',s:'https://player.vimeo.com/video/'+m[1]};
- if(m=u.match(/drive\.google\.com\/file\/d\/([\w-]+)/))return{t:'i',s:'https://drive.google.com/file/d/'+m[1]+'/preview'};
- if(/\.(mp4|webm|ogg)(\?|#|$)/i.test(u))return{t:'v',s:u};
- return null}
-/* Uploaded PDF (base64) -> temporary blob: URL for the viewer */
-const BLOBS=new Map();
-function blobUrl(d){if(!d)return '';if(!d.startsWith('data:'))return d;if(BLOBS.has(d))return BLOBS.get(d);
- try{const i=d.indexOf(','),m=(d.slice(5,i).split(';')[0])||'application/pdf',bin=atob(d.slice(i+1)),u8=new Uint8Array(bin.length);
-  for(let k=0;k<bin.length;k++)u8[k]=bin.charCodeAt(k);
-  const url=URL.createObjectURL(new Blob([u8],{type:m}));BLOBS.set(d,url);return url}catch(e){return ''}}
-const BASE={theme:{bg:'#10263d',tx:'#edf4f8',mu:'#b2c5d5',ac:'#79c6ef',hf:'Georgia',bf:'Trebuchet MS',fs:18,lh:1.6,logo:'Royce Huynh',navLabel:'Projects & CAD',linkedin:'',github:'',instagram:''},
- hero:{title:'Design. Build. Test.',bio:'Mechanical engineering student at Boston University focused on CAD, fabrication, prototyping, and mechanical systems that solve real problems.',img:''},about:{title:'About Me',text:'I am a mechanical engineering student who enjoys owning a project from the first sketch to the finished hardware. My work spans SolidWorks and Fusion 360, laser cutting and 3D printing, machining, MATLAB, and Arduino systems.\nI am especially interested in race-car engineering, manufacturing, and practical product design.'},
- projects:{title:'Featured Projects',featured:3,cta:'View all projects & CAD files →',items:[
- {title:'Automatic Color Sorter',slug:'automatic-color-sorter',date:'Sep 2025 - Dec 2025 · Mechanical Lead',summary:'A sensor-driven sorting system designed, fabricated, and assembled within a $200 budget.',desc:'Designed the enclosure and conveyor system in CAD\nIntegrated motors, sensors, circuitry, and 3D-printed components\nCoordinated the final assembly as mechanical lead',tags:'CAD, Laser cutting, 3D printing, Team lead',link:'',linkLabel:'View project →',img:'',body:'## Overview\nDesigned and built an automatic sorter for M&M and Skittles using a conveyor, sensors, motors, and a laser-cut enclosure.\n## My role\nLed mechanical design and assembly, coordinated component integration, and helped keep the system within budget.\n## Decisions & judgment\n- Used 3D-printed custom interfaces where standard parts would not provide the needed fit.\n- Designed the enclosure around the full sensor and actuator package to simplify assembly.\n## Results\nDelivered a fully functioning prototype with all mechanical and electrical subsystems integrated.',media:[]},
- {title:'Acrylic Truss Design',slug:'acrylic-truss',date:'Jan 2025 - May 2025',summary:'A load-optimized acrylic truss with verified capacity 130% above the design requirement.',desc:'Managed the truss design and fabrication\nDeveloped MATLAB analysis for critical member loading\nOptimized load-to-cost ratio',tags:'MATLAB, Structures, Optimization',link:'',linkLabel:'View project →',img:'',body:'## Overview\nDesigned and constructed an acrylic truss with a measured loading capacity of 42.38 oz or greater.\n## My role\nManaged the design process, used MATLAB to verify member strength, and optimized the structure for both performance and cost.\n## Results\nAchieved capacity 130% above the minimum requirement.',media:[]},
- {title:'Terrier Motorsport',slug:'terrier-motorsport',date:'Sep 2024 - Present · Aerodynamics / Bodyworks',summary:'Composite and fabricated bodywork systems for a student-built race car.',desc:'Modelled brackets and nosecones in SolidWorks and Fusion 360\nBuilt a push-bar with manual mill, waterjet, and welding\nManufactured a fibreglass nosecone',tags:'SolidWorks, Fusion 360, Welding, Composites',link:'',linkLabel:'View project →',img:'',body:'## Overview\nContributing to the aerodynamics and bodyworks package for Terrier Motorsport.\n## My role\nDesigned brackets and nosecone geometry, fabricated metal components, and manufactured composite bodywork.\n## Decisions & judgment\nUsed foam tooling and fibreglass layups to create repeatable, lightweight external bodywork.',media:[]}
- ]},
- resume:{title:'Resume',intro:'',file:'',name:'resume.pdf'},
- skills:{title:'Skills',items:[
- {title:'CAD & design',tags:'SolidWorks, Fusion 360, Onshape, Bambu Studio'},
- {title:'Fabrication',tags:'Laser cutting, Manual milling, 3D printing, Welding, Composites'},
- {title:'Programming & analysis',tags:'MATLAB, Python, Java, JavaScript, Arduino'}]},
- contact:{title:'Get in touch',intro:'Interested in mechanical engineering, fabrication, or a summer internship? Send me a note.',email:'rhuynh1@bu.edu',endpoint:''},
- page2:{title:'Projects & CAD',intro:'',allTitle:'All Projects'},
- resources:{title:'CAD Files & Resources',intro:'CAD exports and fabrication files will live here.',items:[]},footer:'© 2026 Royce Huynh · Boston, MA'};
-const fill=(o,d)=>{for(const k in d){if(o[k]==null)o[k]=clone(d[k]);else if(d[k]&&typeof d[k]=='object'&&!Array.isArray(d[k]))fill(o[k],d[k])}return o};
-/* Fills in any fields your saved data doesn't have yet (so old data keeps working) */
-function norm(o){
- o.theme=Object.assign({logo:'Royce Huynh',navLabel:'Projects & CAD',linkedin:'',github:'',instagram:'',bg:'#10263d',tx:'#edf4f8',mu:'#b2c5d5',ac:'#79c6ef',hf:'Georgia',bf:'Trebuchet MS',fs:17,lh:1.6},o.theme||{});
- o.hero=Object.assign({title:'',bio:'',img:''},o.hero||{});
- o.about=Object.assign({title:'About',text:''},o.about||{});
- o.contact=Object.assign({title:'Contact',intro:'',email:'',endpoint:''},o.contact||{});
- o.resume=Object.assign({title:'Resume',intro:'',file:'',name:'resume.pdf'},o.resume||{});
- o.skills=Object.assign({title:'Skills',items:[]},o.skills||{});o.skills.items=o.skills.items||[];
- o.projects=Object.assign({title:'Projects',cta:'See all projects →',featured:3,items:[]},o.projects||{});o.projects.items=o.projects.items||[];
- o.footer=o.footer??'';
- o.page2=Object.assign({title:'Projects & CAD',intro:'',allTitle:'All Projects'},o.page2||{});
- o.resources=Object.assign({title:'CAD Files & Resources',intro:'',items:[]},o.resources||{});
- o.resources.items=o.resources.items||[];
- o.projects.featured=o.projects.featured||3;
- o.projects.items.forEach(p=>{
-  ['title','date','desc','tags','link','img','summary','body'].forEach(k=>p[k]=p[k]||'');
-  p.linkLabel=p.linkLabel||'Link →';
-  if(!Array.isArray(p.media))p.media=[];
-  p.media.forEach(m=>{m.type=m.type||'image';m.title=m.title||'';m.caption=m.caption||'';m.src=m.src||''});
-  if(!p.slug)p.slug=slugify(p.title)||'project'});
- return o}
-
-let S=norm(fill(clone(DEF),clone(BASE))),tab='style',EDIT=false,PAGE='home',SLUG='',TAGF='',SAVEERR=false,SL=[];const OPEN=new Set(['c']);
-const get=p=>p.split('.').reduce((o,k)=>o?.[k],S);
-const set=(p,v)=>{const a=p.split('.'),l=a.pop();a.reduce((o,k)=>o[k],S)[l]=v};
-const FONTS=['Arial','Georgia','Courier New','Trebuchet MS','Verdana','Inter','DM Sans','Poppins','Oswald','Playfair Display','Merriweather'];
-const SYS=['Arial','Georgia','Courier New','Trebuchet MS','Verdana','system-ui'];
-const PRE={Slate:{bg:'#293851',tx:'#c6d4e7',mu:'#add5f5',ac:'#fafafa'},Ocean:{bg:'#0a2a5e',tx:'#eaf3ff',mu:'#a9c4da',ac:'#7fd1ff'},Midnight:{bg:'#050d24',tx:'#e6eeff',mu:'#8fa3c8',ac:'#4d8dff'},'Sky (light)':{bg:'#e8f1ff',tx:'#0a2a5e',mu:'#4a638f',ac:'#1a73e8'}};
-const ADD={'projects.items':{title:'New project',date:'',summary:'',desc:'Add details',tags:'',link:'',linkLabel:'Link →',img:'',body:'',media:[]},
- 'projects.items.media':{type:'image',title:'',caption:'',src:''},
- 'resources.items':{title:'New resource',type:'',desc:'',link:'',linkLabel:'Open files →',img:''},
- 'skills.items':{title:'New category',tags:''}};
-const PH='## Overview\nWhat the project was and why it mattered.\n## My role\nWhat I owned and who I worked with.\n## Decisions & judgment\n- A choice I made, the options I weighed, and why I picked this one.\n## Results\nWhat worked, with numbers if you have them.\n## What I would change\nWhat I learned.';
-
-/* ---------- page styles (added by this script) ---------- */
-const CSS=`
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Royce Huynh | Mechanical Engineering</title><style id="theme">:root{--bg:#10263d;--tx:#edf4f8;--mu:#b2c5d5;--ac:#79c6ef;--bd:color-mix(in srgb,#edf4f8 20%,transparent);--hf:'Barlow',system-ui,sans-serif;--bf:'Source Sans 3',system-ui,sans-serif;--fs:18px;--lh:1.6}body{background:#10263d}</style><style id="x4">
 *{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{margin:0;min-height:100vh;color:var(--tx,#eef3f8);background:var(--bg,#10263d);font-family:var(--bf,Arial),sans-serif;font-size:var(--fs,17px);line-height:var(--lh,1.65)}
-body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background-image:linear-gradient(color-mix(in srgb,var(--ac,#7fd1ff) 7%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--ac,#7fd1ff) 7%,transparent) 1px,transparent 1px);background-size:40px 40px}
+html{height:auto;scroll-behavior:smooth}
+body{margin:0;min-height:0;color:var(--tx,#eef3f8);background:var(--bg,#10263d);font-family:var(--bf,Arial),sans-serif;font-size:var(--fs,17px);line-height:var(--lh,1.65);overflow-x:hidden}
+
 body.editing #site{margin-right:380px}
-#site{min-height:100vh}
+#site{min-height:0}
 img{max-width:100%}
 .wrap{width:min(1120px,calc(100% - 48px));margin:0 auto}
 .sec{padding:82px 0;border-top:1px solid var(--bd)}
@@ -158,6 +77,172 @@ footer{text-align:center;padding:38px 24px;border-top:1px solid var(--bd);color:
 @media(max-width:560px){.wrap,header,.hero{width:min(100% - 32px,1120px)}.pgrid{grid-template-columns:1fr}.hero-image{height:300px}.hero-content h1{font-size:2.8rem}.project{gap:24px}.soc{display:none}.project-title{font-size:1.55rem}header{align-items:center}}
 #fab{display:block;position:fixed;right:18px;bottom:18px;width:46px;height:46px;border:0;border-radius:50%;background:var(--ac);color:var(--bg);font-size:20px;cursor:pointer;z-index:30;box-shadow:0 10px 30px #0005}
 #ed{display:none}body.editing #ed{display:flex;position:fixed;top:0;right:0;bottom:0;width:380px;z-index:40;flex-direction:column;background:#f7f8fa;color:#1d252c;font:13px/1.45 system-ui,sans-serif;box-shadow:-8px 0 30px #0004}#ed .eh{padding:12px 14px;background:#fff;border-bottom:1px solid #dbe0e5;display:grid;gap:8px}#ed .eb{overflow:auto;flex:1;padding:8px 14px 60px}#ed .btns{display:flex;gap:6px;flex-wrap:wrap}#ed button{font:inherit;padding:6px 10px;border:1px solid #bcc4cb;border-radius:5px;background:#fff;color:#1d252c;cursor:pointer}#ed button.p,#ed button.on{background:#1d252c;border-color:#1d252c;color:#fff}#ed label{display:grid;gap:4px;margin:9px 0;color:#4d5963;font-size:12px;font-weight:700}#ed input:not([type=range]):not([type=file]),#ed textarea,#ed select{width:100%;padding:7px 8px;border:1px solid #bbc3ca;border-radius:5px;background:#fff;color:#1d252c;font:inherit;font-weight:400}#ed input[type=color]{width:64px;height:32px;padding:0;border:1px solid #bbc3ca}#ed details{margin:8px 0;border:1px solid #dbe0e5;border-radius:6px;background:#fff;padding:0 10px}#ed summary{display:flex;justify-content:space-between;gap:8px;padding:10px 0;font-weight:700;cursor:pointer}#ed .ct{display:flex;gap:3px}#ed .ct button{padding:2px 7px}#ed .note{color:#697681;font-size:12px}#ed h4{margin:16px 0 4px}#savestat{color:#b00020;font-size:12px}
+.snapshot{display:none}.snapshot.home,.snapshot:target{display:block}.snapshot:target~.snapshot.home{display:none}.snapshot .chips,.snapshot .cform{display:none}
+.pgrid{align-items:stretch;gap:22px}.pcard,.project,.project:first-of-type{border:1px solid var(--bd);border-radius:16px;background:color-mix(in srgb,var(--tx) 5%,var(--bg));overflow:hidden;padding:0}
+.pcard{display:flex;flex-direction:column;border-top:3px solid var(--ac)}.pcard:focus-within,.pcard:hover{border-color:var(--ac)}.pcard h3 a{text-decoration:none}.pcard h3{font-size:1.55rem;line-height:1.15}.pcard .cb{display:flex;flex-direction:column;flex:1;padding:24px}.pcard .plinks{margin-top:auto;padding-top:16px}.pcard .psum{line-height:1.5}.pcard .pimg img,.project-image img{aspect-ratio:16/10;object-fit:cover;border:0;border-radius:0}.pimg:not(:has(img)),.project-image:not(:has(img)),.hero-image:not(:has(img)),.pj-cover:not(:has(img)){display:none}
+.hero:not(:has(.hero-image img)){grid-template-columns:1fr;min-height:0;padding-block:clamp(70px,10vw,145px)}.hero-content{max-width:810px}.project{margin:16px 0;gap:0}.project:not(:has(.project-image img)){grid-template-columns:1fr}.project-content{padding:clamp(20px,3vw,34px)}.job{padding:24px 0;border-top:1px solid var(--bd)}.job h3{font-family:var(--hf);margin:.3em 0}.job li{max-width:80ch}.btn.alt{background:transparent;color:var(--tx)!important}
+@media(max-width:760px){body.editing #ed{width:min(100%,380px)}body.editing #site{margin-right:0}}
+
+</style></head>
+<body><div id="site"><div class="snapshot projects" id="projects"><header><a class="logo" href="#home" data-page="home">Royce Huynh</a><nav><a href="#projects" data-page="projects" class="on">Projects &amp; CAD</a></nav></header><section class="phead"><div class="wrap"><h1>Projects &amp; CAD</h1><p></p></div></section><section class="sec"><div class="wrap"><h2>All Projects</h2><div class="chips"><button class="chip on" data-filter="">All</button><button class="chip" data-filter="CNC machining">CNC machining</button><button class="chip" data-filter="Fusion CAM">Fusion CAM</button><button class="chip" data-filter="SolidWorks">SolidWorks</button><button class="chip" data-filter="Robotics">Robotics</button><button class="chip" data-filter="Arduino">Arduino</button><button class="chip" data-filter="Motion analysis">Motion analysis</button><button class="chip" data-filter="CAD">CAD</button><button class="chip" data-filter="Laser cutting">Laser cutting</button><button class="chip" data-filter="3D printing">3D printing</button><button class="chip" data-filter="Team lead">Team lead</button><button class="chip" data-filter="MATLAB">MATLAB</button><button class="chip" data-filter="Structures">Structures</button><button class="chip" data-filter="Optimization">Optimization</button><button class="chip" data-filter="Fusion 360">Fusion 360</button><button class="chip" data-filter="Welding">Welding</button><button class="chip" data-filter="Composites">Composites</button></div><div class="pgrid"><article class="pcard"><a class="pimg" href="#project/jewelry-box-assembly-line" data-page="project" data-slug="jewelry-box-assembly-line"><div class="img-placeholder"><div class="img-placeholder-text"><div>[Image]</div><div>PROJECT 1</div><div>Automated Jewelry Box Assembly Line</div></div></div></a><div class="cb"><h3><a href="#project/jewelry-box-assembly-line" data-page="project" data-slug="jewelry-box-assembly-line">Automated Jewelry Box Assembly Line</a></h3><p class="pmeta">Sep 2026 – Present</p><p class="psum">Robot tending, CNC machining, and conveyor transport for a miniature jewelry-box production line.</p><p class="tags"><span>CNC machining</span><span>Fusion CAM</span><span>SolidWorks</span><span>Robotics</span></p><p class="plinks"><a class="btn" href="#project/jewelry-box-assembly-line" data-page="project" data-slug="jewelry-box-assembly-line">View project →</a></p></div></article><article class="pcard"><a class="pimg" href="#project/balancing-beam-car" data-page="project" data-slug="balancing-beam-car"><div class="img-placeholder"><div class="img-placeholder-text"><div>[Image]</div><div>PROJECT 2</div><div>Balancing Beam Remote-Controlled Car</div></div></div></a><div class="cb"><h3><a href="#project/balancing-beam-car" data-page="project" data-slug="balancing-beam-car">Balancing Beam Remote-Controlled Car</a></h3><p class="pmeta">Sep 2026 – Present</p><p class="psum">An Arduino-controlled vehicle designed to move while keeping a beam balanced.</p><p class="tags"><span>Arduino</span><span>SolidWorks</span><span>Motion analysis</span></p><p class="plinks"><a class="btn" href="#project/balancing-beam-car" data-page="project" data-slug="balancing-beam-car">View project →</a></p></div></article><article class="pcard"><a class="pimg" href="#project/automatic-color-sorter" data-page="project" data-slug="automatic-color-sorter"><div class="img-placeholder"><div class="img-placeholder-text"><div>[Image]</div><div>PROJECT 3</div><div>Automatic Color Sorter</div></div></div></a><div class="cb"><h3><a href="#project/automatic-color-sorter" data-page="project" data-slug="automatic-color-sorter">Automatic Color Sorter</a></h3><p class="pmeta">Sep 2025 - Dec 2025  -  Mechanical Lead</p><p class="psum">A sensor-driven sorting system designed, fabricated, and assembled within a $200 budget.</p><p class="tags"><span>CAD</span><span>Laser cutting</span><span>3D printing</span><span>Team lead</span></p><p class="plinks"><a class="btn" href="#project/automatic-color-sorter" data-page="project" data-slug="automatic-color-sorter">View project →</a></p></div></article><article class="pcard"><a class="pimg" href="#project/acrylic-truss" data-page="project" data-slug="acrylic-truss"><div class="img-placeholder"><div class="img-placeholder-text"><div>[Image]</div><div>PROJECT 4</div><div>Acrylic Truss Design</div></div></div></a><div class="cb"><h3><a href="#project/acrylic-truss" data-page="project" data-slug="acrylic-truss">Acrylic Truss Design</a></h3><p class="pmeta">Jan 2025 - May 2025</p><p class="psum">A load-optimized acrylic truss with verified capacity 130% above the design requirement.</p><p class="tags"><span>MATLAB</span><span>Structures</span><span>Optimization</span></p><p class="plinks"><a class="btn" href="#project/acrylic-truss" data-page="project" data-slug="acrylic-truss">View project →</a></p></div></article><article class="pcard"><a class="pimg" href="#project/terrier-motorsport" data-page="project" data-slug="terrier-motorsport"><div class="img-placeholder"><div class="img-placeholder-text"><div>[Image]</div><div>PROJECT 5</div><div>Terrier Motorsport</div></div></div></a><div class="cb"><h3><a href="#project/terrier-motorsport" data-page="project" data-slug="terrier-motorsport">Terrier Motorsport</a></h3><p class="pmeta">Sep 2024 – Sep 2026 · Aerodynamics / Bodyworks</p><p class="psum">Composite and fabricated bodywork systems for a student-built race car.</p><p class="tags"><span>SolidWorks</span><span>Fusion 360</span><span>Welding</span><span>Composites</span></p><p class="plinks"><a class="btn" href="#project/terrier-motorsport" data-page="project" data-slug="terrier-motorsport">View project →</a></p></div></article></div></div></section><footer>© 2026 Royce Huynh · Boston, MA</footer></div>
+<div class="snapshot project" id="project/jewelry-box-assembly-line"><header><a class="logo" href="#home" data-page="home">Royce Huynh</a><nav><a href="#projects" data-page="projects" class="on">Projects &amp; CAD</a></nav></header><section class="sec pj"><div class="wrap"><a class="back" href="#projects" data-page="projects">← All Projects</a><div class="pj-intro"><div class="pj-text"><h1>Automated Jewelry Box Assembly Line</h1><p class="pmeta">Sep 2026 – Present</p><p class="lead">Robot tending, CNC machining, and conveyor transport for a miniature jewelry-box production line.</p><ul><li>Developing a process around Universal Robots arms and a Haas CNC mill.</li><li>Planning toolpaths for 3 × 2 × 1 in. stock with tight dimensional tolerances.</li></ul><p class="tags"><span>CNC machining</span><span>Fusion CAM</span><span>SolidWorks</span><span>Robotics</span></p></div><div class="pj-cover"><div class="img-placeholder"><div class="img-placeholder-text"><div>[Image]</div><div>COVER IMAGE</div><div>Vertical project photo</div></div></div></div></div></div></section><section class="sec pj-bodysec"><div class="wrap"><div class="prose"><h3>Project brief</h3><p>Our team is developing an automated line to machine jewelry boxes and move stock between operations.</p><h3>Design process</h3><p>I worked with the team on CAD geometry and Fusion CAM toolpaths for the Haas mill. We also optimized pallet loading and machine tending so the robot and mill could work together more efficiently.</p><h3>Results to date</h3><p>The pallet-loading and tending changes improved process productivity by 45%.</p></div></div></section><section class="sec pjn"><div class="wrap pj-pn"><a class="btn alt" href="#project/terrier-motorsport" data-page="project" data-slug="terrier-motorsport">← Terrier Motorsport</a><a class="btn alt" href="#projects" data-page="projects">All projects</a><a class="btn alt" href="#project/balancing-beam-car" data-page="project" data-slug="balancing-beam-car">Balancing Beam Remote-Controlled Car →</a></div></section><footer>© 2026 Royce Huynh · Boston, MA</footer></div>
+<div class="snapshot project" id="project/balancing-beam-car"><header><a class="logo" href="#home" data-page="home">Royce Huynh</a><nav><a href="#projects" data-page="projects" class="on">Projects &amp; CAD</a></nav></header><section class="sec pj"><div class="wrap"><a class="back" href="#projects" data-page="projects">← All Projects</a><div class="pj-intro"><div class="pj-text"><h1>Balancing Beam Remote-Controlled Car</h1><p class="pmeta">Sep 2026 – Present</p><p class="lead">An Arduino-controlled vehicle designed to move while keeping a beam balanced.</p><ul><li>Integrating an MDF chassis, battery, stepper motors, and drive axles.</li><li>Using motion studies to estimate how quickly the car can accelerate while maintaining beam stability.</li></ul><p class="tags"><span>Arduino</span><span>SolidWorks</span><span>Motion analysis</span></p></div><div class="pj-cover"><div class="img-placeholder"><div class="img-placeholder-text"><div>[Image]</div><div>COVER IMAGE</div><div>Vertical project photo</div></div></div></div></div></div></section><section class="sec pj-bodysec"><div class="wrap"><div class="prose"><h3>Project brief</h3><p>Develop a remote-controlled car that carries a balanced beam while accelerating.</p><h3>Design process</h3><p>I am developing the chassis and using SolidWorks motion studies to model vehicle behavior. The acceleration limit matters because the beam must remain stable as the chassis changes speed.</p></div></div></section><section class="sec pjn"><div class="wrap pj-pn"><a class="btn alt" href="#project/jewelry-box-assembly-line" data-page="project" data-slug="jewelry-box-assembly-line">← Automated Jewelry Box Assembly Line</a><a class="btn alt" href="#projects" data-page="projects">All projects</a><a class="btn alt" href="#project/automatic-color-sorter" data-page="project" data-slug="automatic-color-sorter">Automatic Color Sorter →</a></div></section><footer>© 2026 Royce Huynh · Boston, MA</footer></div>
+<div class="snapshot project" id="project/automatic-color-sorter"><header><a class="logo" href="#home" data-page="home">Royce Huynh</a><nav><a href="#projects" data-page="projects" class="on">Projects &amp; CAD</a></nav></header><section class="sec pj"><div class="wrap"><a class="back" href="#projects" data-page="projects">← All Projects</a><div class="pj-intro"><div class="pj-text"><h1>Automatic Color Sorter</h1><p class="pmeta">Sep 2025 - Dec 2025  -  Mechanical Lead</p><p class="lead">A sensor-driven sorting system designed, fabricated, and assembled within a $200 budget.</p><ul><li>Designed the enclosure and conveyor system in CAD</li><li>Integrated motors, sensors, circuitry, and 3D-printed components</li><li>Coordinated the final assembly as mechanical lead</li></ul><p class="tags"><span>CAD</span><span>Laser cutting</span><span>3D printing</span><span>Team lead</span></p></div><div class="pj-cover"><div class="img-placeholder"><div class="img-placeholder-text"><div>[Image]</div><div>COVER IMAGE</div><div>Vertical project photo</div></div></div></div></div></div></section><section class="sec pj-bodysec"><div class="wrap"><div class="prose"><h3>Overview</h3><p>Designed and built an automatic sorter for M&amp;M and Skittles using a conveyor, sensors, motors, and a laser-cut enclosure.</p><h3>My role</h3><p>Led mechanical design and assembly, coordinated component integration, and helped keep the system within budget.</p><h3>Decisions &amp; judgment</h3><ul><li>Used 3D-printed custom interfaces where standard parts would not provide the needed fit.</li><li>Designed the enclosure around the full sensor and actuator package to simplify assembly.</li></ul><h3>Results</h3><p>Delivered a fully functioning prototype with all mechanical and electrical subsystems integrated.</p></div></div></section><section class="sec pjn"><div class="wrap pj-pn"><a class="btn alt" href="#project/balancing-beam-car" data-page="project" data-slug="balancing-beam-car">← Balancing Beam Remote-Controlled Car</a><a class="btn alt" href="#projects" data-page="projects">All projects</a><a class="btn alt" href="#project/acrylic-truss" data-page="project" data-slug="acrylic-truss">Acrylic Truss Design →</a></div></section><footer>© 2026 Royce Huynh · Boston, MA</footer></div>
+<div class="snapshot project" id="project/acrylic-truss"><header><a class="logo" href="#home" data-page="home">Royce Huynh</a><nav><a href="#projects" data-page="projects" class="on">Projects &amp; CAD</a></nav></header><section class="sec pj"><div class="wrap"><a class="back" href="#projects" data-page="projects">← All Projects</a><div class="pj-intro"><div class="pj-text"><h1>Acrylic Truss Design</h1><p class="pmeta">Jan 2025 - May 2025</p><p class="lead">A load-optimized acrylic truss with verified capacity 130% above the design requirement.</p><ul><li>Managed the truss design and fabrication</li><li>Developed MATLAB analysis for critical member loading</li><li>Optimized load-to-cost ratio</li></ul><p class="tags"><span>MATLAB</span><span>Structures</span><span>Optimization</span></p></div><div class="pj-cover"><div class="img-placeholder"><div class="img-placeholder-text"><div>[Image]</div><div>COVER IMAGE</div><div>Vertical project photo</div></div></div></div></div></div></section><section class="sec pj-bodysec"><div class="wrap"><div class="prose"><h3>Overview</h3><p>Designed and constructed an acrylic truss with a measured loading capacity of 42.38 oz or greater.</p><h3>My role</h3><p>Managed the design process, used MATLAB to verify member strength, and optimized the structure for both performance and cost.</p><h3>Results</h3><p>Achieved capacity 130% above the minimum requirement.</p></div></div></section><section class="sec pjn"><div class="wrap pj-pn"><a class="btn alt" href="#project/automatic-color-sorter" data-page="project" data-slug="automatic-color-sorter">← Automatic Color Sorter</a><a class="btn alt" href="#projects" data-page="projects">All projects</a><a class="btn alt" href="#project/terrier-motorsport" data-page="project" data-slug="terrier-motorsport">Terrier Motorsport →</a></div></section><footer>© 2026 Royce Huynh · Boston, MA</footer></div>
+<div class="snapshot project" id="project/terrier-motorsport"><header><a class="logo" href="#home" data-page="home">Royce Huynh</a><nav><a href="#projects" data-page="projects" class="on">Projects &amp; CAD</a></nav></header><section class="sec pj"><div class="wrap"><a class="back" href="#projects" data-page="projects">← All Projects</a><div class="pj-intro"><div class="pj-text"><h1>Terrier Motorsport</h1><p class="pmeta">Sep 2024 – Sep 2026 · Aerodynamics / Bodyworks</p><p class="lead">Composite and fabricated bodywork systems for a student-built race car.</p><ul><li>Modelled brackets and nosecones in SolidWorks and Fusion 360</li><li>Built a push-bar with manual mill, waterjet, and welding</li><li>Manufactured a fibreglass nosecone</li></ul><p class="tags"><span>SolidWorks</span><span>Fusion 360</span><span>Welding</span><span>Composites</span></p></div><div class="pj-cover"><div class="img-placeholder"><div class="img-placeholder-text"><div>[Image]</div><div>COVER IMAGE</div><div>Vertical project photo</div></div></div></div></div></div></section><section class="sec pj-bodysec"><div class="wrap"><div class="prose"><h3>Overview</h3><p>Contributed to the aerodynamics and bodyworks package for Terrier Motorsport.</p><h3>My role</h3><p>Designed brackets and nosecone geometry, fabricated metal components, and manufactured composite bodywork.</p><h3>Decisions &amp; judgment</h3><p>Used foam tooling and fibreglass layups to create repeatable, lightweight external bodywork.</p><h3>Result</h3><p>The team used the finished fiberglass nosecone on the car.</p></div></div></section><section class="sec pjn"><div class="wrap pj-pn"><a class="btn alt" href="#project/acrylic-truss" data-page="project" data-slug="acrylic-truss">← Acrylic Truss Design</a><a class="btn alt" href="#projects" data-page="projects">All projects</a><a class="btn alt" href="#project/jewelry-box-assembly-line" data-page="project" data-slug="jewelry-box-assembly-line">Automated Jewelry Box Assembly Line →</a></div></section><footer>© 2026 Royce Huynh · Boston, MA</footer></div>
+<div class="snapshot home" id="home"><header><a class="logo" href="#home" data-page="home">Royce Huynh</a><nav><a href="#projects" data-page="projects" class="">Projects &amp; CAD</a></nav></header><section class="hero"><div class="hero-image"><div class="img-placeholder"><div class="img-placeholder-text"><div>[Image]</div><div>HERO IMAGE</div><div>Vertical / portrait photo</div></div></div></div><div class="hero-content"><h1>Design. Build. Test.</h1><p>Mechanical engineering student at Boston University focused on CAD, fabrication, prototyping, and mechanical systems that solve real problems.</p></div></section><section class="about"><h2>About Me</h2><p>I am a mechanical engineering student who enjoys owning a project from the first sketch to the finished hardware. My work spans SolidWorks and Fusion 360, laser cutting and 3D printing, machining, MATLAB, and Arduino systems.</p><p>I am especially interested in race-car engineering, manufacturing, and practical product design.</p><p>I study mechanical engineering at Boston University with a concentration in manufacturing. I expect to graduate in May 2028 and hold a 3.54/4.00 GPA. My coursework includes fluid dynamics, mechanics of materials, electromechanical design, manufacturing processes, and automation.</p></section><section class="sec"><div class="wrap"><h2>Featured Projects</h2><article class="project"><div class="project-image"><a href="#project/jewelry-box-assembly-line" data-page="project" data-slug="jewelry-box-assembly-line"><div class="img-placeholder"><div class="img-placeholder-text"><div>[Image]</div><div>PROJECT 1</div><div>Automated Jewelry Box Assembly Line</div></div></div></a></div><div class="project-content"><h3 class="project-title">Automated Jewelry Box Assembly Line</h3><p class="pmeta">Sep 2026 – Present</p><ul><li>Developing a process around Universal Robots arms and a Haas CNC mill.</li><li>Planning toolpaths for 3 × 2 × 1 in. stock with tight dimensional tolerances.</li></ul><p class="tags"><span>CNC machining</span><span>Fusion CAM</span><span>SolidWorks</span><span>Robotics</span></p><p class="plinks"><a class="btn" href="#project/jewelry-box-assembly-line" data-page="project" data-slug="jewelry-box-assembly-line">View project →</a></p></div></article><article class="project"><div class="project-image"><a href="#project/balancing-beam-car" data-page="project" data-slug="balancing-beam-car"><div class="img-placeholder"><div class="img-placeholder-text"><div>[Image]</div><div>PROJECT 2</div><div>Balancing Beam Remote-Controlled Car</div></div></div></a></div><div class="project-content"><h3 class="project-title">Balancing Beam Remote-Controlled Car</h3><p class="pmeta">Sep 2026 – Present</p><ul><li>Integrating an MDF chassis, battery, stepper motors, and drive axles.</li><li>Using motion studies to estimate how quickly the car can accelerate while maintaining beam stability.</li></ul><p class="tags"><span>Arduino</span><span>SolidWorks</span><span>Motion analysis</span></p><p class="plinks"><a class="btn" href="#project/balancing-beam-car" data-page="project" data-slug="balancing-beam-car">View project →</a></p></div></article><article class="project"><div class="project-image"><a href="#project/automatic-color-sorter" data-page="project" data-slug="automatic-color-sorter"><div class="img-placeholder"><div class="img-placeholder-text"><div>[Image]</div><div>PROJECT 3</div><div>Automatic Color Sorter</div></div></div></a></div><div class="project-content"><h3 class="project-title">Automatic Color Sorter</h3><p class="pmeta">Sep 2025 - Dec 2025  -  Mechanical Lead</p><ul><li>Designed the enclosure and conveyor system in CAD</li><li>Integrated motors, sensors, circuitry, and 3D-printed components</li><li>Coordinated the final assembly as mechanical lead</li></ul><p class="tags"><span>CAD</span><span>Laser cutting</span><span>3D printing</span><span>Team lead</span></p><p class="plinks"><a class="btn" href="#project/automatic-color-sorter" data-page="project" data-slug="automatic-color-sorter">View project →</a></p></div></article><p class="cta"><a class="btn" href="#projects" data-page="projects">View all projects &amp; CAD files →</a></p></div></section><section class="sec"><div class="wrap"><h2>Experience &amp; leadership</h2><article class="job"><p class="pmeta">SCHOTT North America · May – Aug 2026</p><h3>Manufacturing Engineering Intern</h3><ul><li>Redesigned a fiber collection system and selected materials that increased production yield by 5% and reduced solution costs by 50%. Added a debris collector to reduce fiber chipping.</li><li>Developed a mechanical diagnostic tool that mitigated a fiber cage trolley defect with an 89% success rate.</li><li>Led HVAC facility improvements with technicians and engineers, prepared SolidWorks drawings, and coordinated with suppliers.</li></ul></article><article class="job"><p class="pmeta">Society of Asian Scientists and Engineers · Sep 2024 – Present</p><h3>Secretary · Former Fundraising Chair</h3><ul><li>Organized events for 100+ attendees, reorganized club inventory, and produced a biweekly Mailchimp newsletter.</li><li>Led fundraising events generating over $2,000 in revenue and helped launch club merchandise.</li></ul></article><article class="job"><p class="pmeta">Boston University Libraries · Sep 2024 – Present</p><h3>Library Assistant</h3><ul><li>Document book condition through reports and photographs, manage circulation and shelving, and assist patrons.</li></ul></article></div></section><section class="sec"><div class="wrap"><h2>Skills</h2><article class="xrow"><div class="xl"><h3>CAD &amp; design</h3></div><div class="xr"><p class="tags"><span>SolidWorks</span><span>Fusion 360</span><span>Onshape</span><span>Bambu Studio</span></p></div></article><article class="xrow"><div class="xl"><h3>Fabrication</h3></div><div class="xr"><p class="tags"><span>Laser cutting</span><span>Manual milling</span><span>3D printing</span><span>Welding</span><span>Composites</span><span>CNC machining</span><span>Laser engraving</span></p></div></article><article class="xrow"><div class="xl"><h3>Programming &amp; analysis</h3></div><div class="xr"><p class="tags"><span>MATLAB</span><span>Python</span><span>Java</span><span>JavaScript</span><span>Arduino</span></p></div></article><article class="xrow"><div class="xl"><h3>Workplace tools</h3></div><div class="xr"><p class="tags"><span>Microsoft Office</span><span>Google Workspace</span></p></div></article></div></section><section class="contact"><h2>Get in touch</h2><p class="intro">Interested in mechanical engineering, fabrication, or a summer internship? Send me a note.</p><a href="mailto:rhuynh1@bu.edu">rhuynh1@bu.edu</a><form class="cform"><label>Name<input name="name" type="text" required placeholder="Your name"></label><label>Email<input name="email" type="email" required placeholder="you@example.com"></label><label>Message<textarea name="message" required placeholder="Write your message..."></textarea></label><button type="submit">Send message</button><p class="cstat" role="status"></p></form></section><footer>© 2026 Royce Huynh · Boston, MA</footer></div></div><aside id="ed" aria-label="Portfolio editor"></aside><button id="fab" aria-label="Edit portfolio">Edit</button>
+<script type="application/json" id="data" data-revision="mxh4507f">{"theme":{"logo":"Royce Huynh","navLabel":"Projects & CAD","linkedin":"","github":"","instagram":"","bg":"#10263d","tx":"#edf4f8","mu":"#b2c5d5","ac":"#79c6ef","hf":"Barlow","bf":"Source Sans 3","fs":18,"lh":1.6},"hero":{"title":"Design. Build. Test.","bio":"Mechanical engineering student at Boston University focused on CAD, fabrication, prototyping, and mechanical systems that solve real problems.","img":""},"about":{"title":"About Me","text":"I am a mechanical engineering student who enjoys owning a project from the first sketch to the finished hardware. My work spans SolidWorks and Fusion 360, laser cutting and 3D printing, machining, MATLAB, and Arduino systems.\nI am especially interested in race-car engineering, manufacturing, and practical product design.\nI study mechanical engineering at Boston University with a concentration in manufacturing. I expect to graduate in May 2028 and hold a 3.54/4.00 GPA. My coursework includes fluid dynamics, mechanics of materials, electromechanical design, manufacturing processes, and automation."},"projects":{"title":"Featured Projects","cta":"View all projects & CAD files →","featured":3,"items":[{"title":"Automated Jewelry Box Assembly Line","slug":"jewelry-box-assembly-line","date":"Sep 2026 – Present","summary":"Robot tending, CNC machining, and conveyor transport for a miniature jewelry-box production line.","desc":"Developing a process around Universal Robots arms and a Haas CNC mill.\nPlanning toolpaths for 3 × 2 × 1 in. stock with tight dimensional tolerances.","tags":"CNC machining, Fusion CAM, SolidWorks, Robotics","body":"## Project brief\nOur team is developing an automated line to machine jewelry boxes and move stock between operations.\n## Design process\nI worked with the team on CAD geometry and Fusion CAM toolpaths for the Haas mill. We also optimized pallet loading and machine tending so the robot and mill could work together more efficiently.\n## Results to date\nThe pallet-loading and tending changes improved process productivity by 45%.","media":[],"img":"","link":"","linkLabel":"View project →"},{"title":"Balancing Beam Remote-Controlled Car","slug":"balancing-beam-car","date":"Sep 2026 – Present","summary":"An Arduino-controlled vehicle designed to move while keeping a beam balanced.","desc":"Integrating an MDF chassis, battery, stepper motors, and drive axles.\nUsing motion studies to estimate how quickly the car can accelerate while maintaining beam stability.","tags":"Arduino, SolidWorks, Motion analysis","body":"## Project brief\nDevelop a remote-controlled car that carries a balanced beam while accelerating.\n## Design process\nI am developing the chassis and using SolidWorks motion studies to model vehicle behavior. The acceleration limit matters because the beam must remain stable as the chassis changes speed.","media":[],"img":"","link":"","linkLabel":"View project →"},{"title":"Automatic Color Sorter","slug":"automatic-color-sorter","date":"Sep 2025 - Dec 2025  -  Mechanical Lead","summary":"A sensor-driven sorting system designed, fabricated, and assembled within a $200 budget.","desc":"Designed the enclosure and conveyor system in CAD\nIntegrated motors, sensors, circuitry, and 3D-printed components\nCoordinated the final assembly as mechanical lead","tags":"CAD, Laser cutting, 3D printing, Team lead","link":"","linkLabel":"View project →","img":"","body":"## Overview\nDesigned and built an automatic sorter for M&M and Skittles using a conveyor, sensors, motors, and a laser-cut enclosure.\n## My role\nLed mechanical design and assembly, coordinated component integration, and helped keep the system within budget.\n## Decisions & judgment\n- Used 3D-printed custom interfaces where standard parts would not provide the needed fit.\n- Designed the enclosure around the full sensor and actuator package to simplify assembly.\n## Results\nDelivered a fully functioning prototype with all mechanical and electrical subsystems integrated.","media":[]},{"title":"Acrylic Truss Design","slug":"acrylic-truss","date":"Jan 2025 - May 2025","summary":"A load-optimized acrylic truss with verified capacity 130% above the design requirement.","desc":"Managed the truss design and fabrication\nDeveloped MATLAB analysis for critical member loading\nOptimized load-to-cost ratio","tags":"MATLAB, Structures, Optimization","link":"","linkLabel":"View project →","img":"","body":"## Overview\nDesigned and constructed an acrylic truss with a measured loading capacity of 42.38 oz or greater.\n## My role\nManaged the design process, used MATLAB to verify member strength, and optimized the structure for both performance and cost.\n## Results\nAchieved capacity 130% above the minimum requirement.","media":[]},{"title":"Terrier Motorsport","slug":"terrier-motorsport","date":"Sep 2024 – Sep 2026 · Aerodynamics / Bodyworks","summary":"Composite and fabricated bodywork systems for a student-built race car.","desc":"Modelled brackets and nosecones in SolidWorks and Fusion 360\nBuilt a push-bar with manual mill, waterjet, and welding\nManufactured a fibreglass nosecone","tags":"SolidWorks, Fusion 360, Welding, Composites","link":"","linkLabel":"View project →","img":"","body":"## Overview\nContributed to the aerodynamics and bodyworks package for Terrier Motorsport.\n## My role\nDesigned brackets and nosecone geometry, fabricated metal components, and manufactured composite bodywork.\n## Decisions & judgment\nUsed foam tooling and fibreglass layups to create repeatable, lightweight external bodywork.\n## Result\nThe team used the finished fiberglass nosecone on the car.","media":[]}]},"resume":{"title":"Resume","intro":"","file":"","name":"resume.pdf"},"skills":{"title":"Skills","items":[{"title":"CAD & design","tags":"SolidWorks, Fusion 360, Onshape, Bambu Studio"},{"title":"Fabrication","tags":"Laser cutting, Manual milling, 3D printing, Welding, Composites, CNC machining, Laser engraving"},{"title":"Programming & analysis","tags":"MATLAB, Python, Java, JavaScript, Arduino"},{"title":"Workplace tools","tags":"Microsoft Office, Google Workspace"}]},"contact":{"title":"Get in touch","intro":"Interested in mechanical engineering, fabrication, or a summer internship? Send me a note.","email":"rhuynh1@bu.edu","endpoint":""},"page2":{"title":"Projects & CAD","intro":"","allTitle":"All Projects"},"resources":{"title":"CAD Files & Resources","intro":"CAD exports and fabrication files will live here.","items":[]},"footer":"© 2026 Royce Huynh · Boston, MA","experience":{"title":"Experience & leadership","items":[{"title":"Manufacturing Engineering Intern","org":"SCHOTT North America","date":"May – Aug 2026","desc":"Redesigned a fiber collection system and selected materials that increased production yield by 5% and reduced solution costs by 50%. Added a debris collector to reduce fiber chipping.\nDeveloped a mechanical diagnostic tool that mitigated a fiber cage trolley defect with an 89% success rate.\nLed HVAC facility improvements with technicians and engineers, prepared SolidWorks drawings, and coordinated with suppliers."},{"title":"Secretary · Former Fundraising Chair","org":"Society of Asian Scientists and Engineers","date":"Sep 2024 – Present","desc":"Organized events for 100+ attendees, reorganized club inventory, and produced a biweekly Mailchimp newsletter.\nLed fundraising events generating over $2,000 in revenue and helped launch club merchandise."},{"title":"Library Assistant","org":"Boston University Libraries","date":"Sep 2024 – Present","desc":"Document book condition through reports and photographs, manage circulation and shelving, and assist patrons."}]}}</script>
+<script id="portfolio-app">
+/* create any missing page pieces so the site can never be blank */
+if(!document.head){document.documentElement.insertBefore(document.createElement('head'),document.body)}
+if(!document.body){document.documentElement.appendChild(document.createElement('body'))}
+const mk=(tag,id,parent=(tag==='style'?document.head:document.body))=>document.getElementById(id)||parent.appendChild(Object.assign(document.createElement(tag),{id}));
+mk('div','site');mk('div','ed');mk('style','theme',document.head);
+if(!document.getElementById('fab')){mk('button','fab').textContent='Edit'}
+const $=s=>document.querySelector(s),ed=$('#ed');
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const clone=o=>JSON.parse(JSON.stringify(o)),KEY='portfolio-draft-'+document.querySelector('#data').dataset.revision;
+const DEF=(()=>{try{const data=$('#data');return data?JSON.parse(data.textContent):{}}catch(e){console.error('Could not read #data',e);return {}}})();
+const lines=t=>String(t||'').split('\n').map(x=>x.trim()).filter(Boolean);
+const chips=t=>String(t||'').split(',').map(x=>x.trim()).filter(Boolean);
+/* "www.site.com" becomes a working link; javascript:/data: links are blocked */
+const fixUrl=u=>{u=String(u||'').trim();if(!u)return '';if(/^(javascript|data|vbscript):/i.test(u))return '#';
+ if(/^[a-z][a-z0-9+.-]*:/i.test(u)||/^[/#.]/.test(u))return u;
+ if(/^(www\.|[\w-]+\.(com|org|net|io|edu|dev|me|co)\b)/i.test(u))return 'https://'+u;return u};
+const imgSrc=u=>{u=String(u||'');return /^data:image\//i.test(u)?u:fixUrl(u)};
+const slugify=t=>String(t||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
+/* Turns a video/Drive/YouTube link into something embeddable */
+function embedOf(u){u=fixUrl(u);if(!u||u==='#')return null;let m;
+ if(m=u.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{11})/))return{t:'i',s:'https://www.youtube.com/embed/'+m[1]};
+ if(m=u.match(/vimeo\.com\/(?:video\/)?(\d+)/))return{t:'i',s:'https://player.vimeo.com/video/'+m[1]};
+ if(m=u.match(/drive\.google\.com\/file\/d\/([\w-]+)/))return{t:'i',s:'https://drive.google.com/file/d/'+m[1]+'/preview'};
+ if(/\.(mp4|webm|ogg)(\?|#|$)/i.test(u))return{t:'v',s:u};
+ return null}
+/* Uploaded PDF (base64) -> temporary blob: URL for the viewer */
+const BLOBS=new Map();
+function blobUrl(d){if(!d)return '';if(!d.startsWith('data:'))return d;if(BLOBS.has(d))return BLOBS.get(d);
+ try{const i=d.indexOf(','),m=(d.slice(5,i).split(';')[0])||'application/pdf',bin=atob(d.slice(i+1)),u8=new Uint8Array(bin.length);
+  for(let k=0;k<bin.length;k++)u8[k]=bin.charCodeAt(k);
+  const url=URL.createObjectURL(new Blob([u8],{type:m}));BLOBS.set(d,url);return url}catch(e){return ''}}
+const fill=(o,d)=>{for(const k in d){if(o[k]==null)o[k]=clone(d[k]);else if(d[k]&&typeof d[k]=='object'&&!Array.isArray(d[k]))fill(o[k],d[k])}return o};
+/* Fills in any fields your saved data doesn't have yet (so old data keeps working) */
+function norm(o){
+ o.theme=Object.assign({logo:'Royce Huynh',navLabel:'Projects & CAD',linkedin:'',github:'',instagram:'',bg:'#10263d',tx:'#edf4f8',mu:'#b2c5d5',ac:'#79c6ef',hf:'Georgia',bf:'Trebuchet MS',fs:17,lh:1.6},o.theme||{});
+ o.hero=Object.assign({title:'',bio:'',img:''},o.hero||{});
+ o.about=Object.assign({title:'About',text:''},o.about||{});
+ o.contact=Object.assign({title:'Contact',intro:'',email:'',endpoint:''},o.contact||{});
+ o.resume=Object.assign({title:'Resume',intro:'',file:'',name:'resume.pdf'},o.resume||{});
+ o.skills=Object.assign({title:'Skills',items:[]},o.skills||{});o.skills.items=o.skills.items||[];
+ o.projects=Object.assign({title:'Projects',cta:'See all projects →',featured:3,items:[]},o.projects||{});o.projects.items=o.projects.items||[];
+ o.footer=o.footer??'';
+ o.page2=Object.assign({title:'Projects & CAD',intro:'',allTitle:'All Projects'},o.page2||{});
+ o.resources=Object.assign({title:'CAD Files & Resources',intro:'',items:[]},o.resources||{});
+ o.resources.items=o.resources.items||[];
+ o.projects.featured=o.projects.featured||3;
+ o.projects.items.forEach(p=>{
+  ['title','date','desc','tags','link','img','summary','body'].forEach(k=>p[k]=p[k]||'');
+  p.linkLabel=p.linkLabel||'Link →';
+  if(!Array.isArray(p.media))p.media=[];
+  p.media.forEach(m=>{m.type=m.type||'image';m.title=m.title||'';m.caption=m.caption||'';m.src=m.src||''});
+  if(!p.slug)p.slug=slugify(p.title)||'project'});
+ return o}
+
+let S=norm(clone(DEF)),tab='style',EDIT=false,PAGE='home',SLUG='',TAGF='',SAVEERR=false,SL=[];const OPEN=new Set(['c']);
+const get=p=>p.split('.').reduce((o,k)=>o?.[k],S);
+const set=(p,v)=>{const a=p.split('.'),l=a.pop();a.reduce((o,k)=>o[k],S)[l]=v};
+const FONTS=["Arial", "Georgia", "Courier New", "Trebuchet MS", "Verdana", "Inter", "DM Sans", "Poppins", "Oswald", "Playfair Display", "Merriweather", "Barlow", "Barlow Condensed", "Bricolage Grotesque", "Chivo", "DM Serif Text", "Crimson Text", "Gloock", "Instrument Sans", "Instrument Serif", "IBM Plex Mono", "Space Mono", "Lexend", "Mulish", "Nunito", "Overpass", "PT Serif", "Roboto", "Rubik", "Source Sans 3", "Spectral", "Work Sans", "Rethink Sans", "Source Serif 4", "Atkinson Hyperlegible Next", "Archivo Narrow"];
+const SYS=['Arial','Georgia','Courier New','Trebuchet MS','Verdana','system-ui'];
+const PRE={Slate:{bg:'#293851',tx:'#c6d4e7',mu:'#add5f5',ac:'#fafafa'},Ocean:{bg:'#0a2a5e',tx:'#eaf3ff',mu:'#a9c4da',ac:'#7fd1ff'},Midnight:{bg:'#050d24',tx:'#e6eeff',mu:'#8fa3c8',ac:'#4d8dff'},'Sky (light)':{bg:'#e8f1ff',tx:'#0a2a5e',mu:'#4a638f',ac:'#1a73e8'}};
+const ADD={'projects.items':{title:'New project',date:'',summary:'',desc:'Add details',tags:'',link:'',linkLabel:'Link →',img:'',body:'',media:[]},
+ 'projects.items.media':{type:'image',title:'',caption:'',src:''},
+ 'resources.items':{title:'New resource',type:'',desc:'',link:'',linkLabel:'Open files →',img:''},
+ 'experience.items':{title:'New role',org:'',date:'',desc:''},'skills.items':{title:'New category',tags:''}};
+const PH='## Overview\nWhat the project was and why it mattered.\n## My role\nWhat I owned and who I worked with.\n## Decisions & judgment\n- A choice I made, the options I weighed, and why I picked this one.\n## Results\nWhat worked, with numbers if you have them.\n## What I would change\nWhat I learned.';
+
+/* ---------- page styles (added by this script) ---------- */
+const CSS=`
+*{box-sizing:border-box}
+html{height:auto;scroll-behavior:smooth}
+body{margin:0;min-height:0;color:var(--tx,#eef3f8);background:var(--bg,#10263d);font-family:var(--bf,Arial),sans-serif;font-size:var(--fs,17px);line-height:var(--lh,1.65);overflow-x:hidden}
+
+body.editing #site{margin-right:380px}
+#site{min-height:0}
+img{max-width:100%}
+.wrap{width:min(1120px,calc(100% - 48px));margin:0 auto}
+.sec{padding:82px 0;border-top:1px solid var(--bd)}
+.sec>.wrap>h2,.about h2,.contact h2{font-family:var(--hf,Georgia),serif;font-size:clamp(2rem,4vw,3.2rem);line-height:1.05;margin:0 0 36px;letter-spacing:-.025em}
+header{width:min(1120px,calc(100% - 48px));margin:0 auto;height:76px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--bd)}
+.logo{font-family:var(--hf,Georgia),serif;font-size:1.15rem;font-weight:700;color:var(--tx);letter-spacing:.02em}
+nav{display:flex;align-items:center;gap:22px}nav a,.soc{color:var(--mu);font-size:.9rem;text-decoration:none}nav a:hover,.soc:hover{color:var(--ac)}
+.hero{width:min(1120px,calc(100% - 48px));margin:0 auto;min-height:540px;display:grid;grid-template-columns:minmax(280px,1.15fr) minmax(300px,.85fr);gap:72px;align-items:center;padding:64px 0}
+.hero-image{height:430px}.hero-image img,.hero-image .img-placeholder{width:100%;height:100%;object-fit:cover;border:1px solid var(--bd);border-radius:8px}
+.hero-content{max-width:580px}.hero-content h1{font-family:var(--hf,Georgia),serif;font-size:clamp(3rem,6vw,5.8rem);line-height:.96;margin:0 0 24px;letter-spacing:-.035em}.hero-content p{max-width:40em;color:var(--mu);font-size:1.12em;margin:0}
+.about{max-width:760px;margin:0 auto;padding:82px 24px;text-align:center}.about p{max-width:58ch;margin:0 auto 18px;color:var(--mu)}
+.project{display:grid;grid-template-columns:340px 1fr;gap:48px;align-items:start;padding:38px 0;border-top:1px solid var(--bd)}
+.project:first-of-type{border-top:0;padding-top:0}.project-image img,.project-image .img-placeholder{width:100%;aspect-ratio:4/5;object-fit:cover;border:1px solid var(--bd);border-radius:8px}.project-title{font-family:var(--hf,Georgia),serif;font-size:2rem;margin:0 0 6px}.project-content ul{margin:18px 0;padding-left:20px}.project-content li{margin:7px 0;color:var(--mu)}
+.pmeta{color:var(--mu);font-size:.86rem;margin:0 0 14px}.tags{display:flex;flex-wrap:wrap;gap:7px;margin:14px 0}.tags span{border:1px solid var(--bd);border-radius:99px;padding:4px 11px;color:var(--mu);font-size:.78rem}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:9px 16px;border:1px solid var(--ac);border-radius:6px;background:var(--ac);color:var(--bg)!important;text-decoration:none;font-size:.9rem;font-weight:700}.btn:hover{filter:brightness(.92);opacity:1}.plink,.cta{margin:18px 0 0}.cta{text-align:center}
+.img-placeholder{display:grid;place-items:center;background:color-mix(in srgb,var(--ac) 8%,var(--bg));border:1px dashed var(--bd)!important;color:var(--mu);text-align:center}.img-placeholder-text div:first-child{font-size:2rem}.img-placeholder-text div:nth-child(2){font-size:.72rem;font-weight:800;letter-spacing:.12em}.img-placeholder-text div:last-child{font-size:.78rem}
+.phead{padding:72px 0 36px}.phead h1{font-family:var(--hf,Georgia),serif;font-size:clamp(3rem,7vw,5.5rem);line-height:.95;margin:0 0 20px}.phead p{max-width:48em;color:var(--mu)}
+.pgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}.pcard{border-top:1px solid var(--bd);padding-top:18px}.pcard h3{font-family:var(--hf,Georgia),serif;font-size:1.35rem;margin:0 0 6px}.cb{padding:18px 0 0}
+.res{display:grid;grid-template-columns:240px 1fr;gap:28px;align-items:center;padding:24px 0;border-top:1px solid var(--bd)}.res-img img,.res-img .img-placeholder{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px}.rtype{color:var(--ac);font-size:.78rem;text-transform:uppercase;letter-spacing:.08em}.rintro{color:var(--mu)}.rbtns{display:flex;gap:10px;margin-bottom:18px}.rframe{width:100%;height:78vh;border:1px solid var(--bd);border-radius:8px;background:#fff}.rph{max-width:760px;height:280px}
+.xrow{display:grid;grid-template-columns:220px 1fr;gap:28px;padding:18px 0;border-top:1px solid var(--bd)}.xl h3{font-size:1rem;margin:0}.xr .tags{margin:0}
+.contact{max-width:640px;margin:0 auto;padding:82px 24px;text-align:center}.contact .intro{color:var(--mu);margin:0 auto 28px}.cform{display:grid;gap:16px;text-align:left}.cform label{display:grid;gap:6px;color:var(--mu);font-size:.86rem}.cform input,.cform textarea{width:100%;padding:12px 14px;border:1px solid var(--bd);border-radius:6px;background:color-mix(in srgb,var(--tx) 4%,transparent);color:var(--tx);font:inherit}.cform textarea{min-height:130px}.cform button{justify-self:start;padding:11px 18px;border:1px solid var(--ac);border-radius:6px;background:var(--ac);color:var(--bg);font:inherit;font-weight:700}.cstat{color:var(--mu)}
+footer{text-align:center;padding:38px 24px;border-top:1px solid var(--bd);color:var(--mu);font-size:.85rem}
+.plinks{display:flex;gap:12px;flex-wrap:wrap;margin:18px 0 0}
+.btn.alt{border-color:var(--bd);color:var(--tx)}
+.btn.alt:hover{background:none;border-color:var(--ac);color:var(--ac)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:-32px 0 32px}
+.chip{font:inherit;font-size:.85em;padding:5px 14px;border:1px solid var(--bd);border-radius:99px;background:none;color:var(--mu);cursor:pointer}
+.chip:hover{border-color:var(--ac);color:var(--ac)}
+.chip.on{background:var(--ac);border-color:var(--ac);color:var(--bg)}
+.pimg{display:block}
+.pimg img,.pimg .img-placeholder{width:100%;aspect-ratio:4/5;object-fit:cover;display:block;border-radius:0}
+.pcard h3 a{color:var(--tx)}.pcard h3 a:hover{color:var(--ac);opacity:1}
+.psum{margin:0 0 .6em;opacity:.9}
+.project-image a{display:block}
+.back{display:inline-block;margin-bottom:28px;color:var(--mu)}.back:hover{color:var(--ac);opacity:1}
+.pj{padding-bottom:20px}
+.pj-intro{display:flex;gap:60px;align-items:flex-start}
+.pj-text{flex:1;min-width:0}
+.pj-text h1{font-family:var(--hf);font-size:clamp(2.2rem,5vw,4rem);line-height:1.05;margin:0 0 .3em;letter-spacing:-.02em}
+.lead{font-size:1.15em;margin:0 0 1em}
+.pj-text>ul{margin:0;padding-left:1.2em}.pj-text>ul li{margin:.4em 0;opacity:.92}
+.pj-cover{flex:0 0 340px;max-width:100%}
+.pj-cover img,.pj-cover .img-placeholder{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:8px;display:block}
+.pj-bodysec{padding-top:40px;padding-bottom:40px}
+.prose{max-width:760px}
+.prose h3{font-family:var(--hf);font-size:1.6rem;line-height:1.2;margin:1.8em 0 .5em}
+.prose h3:first-child{margin-top:0}
+.prose p{margin:0 0 1.1em}
+.prose ul{margin:0 0 1.2em;padding-left:1.2em}.prose li{margin:.4em 0}
+.soon{color:var(--mu);font-style:italic}
+.pjm{padding-top:40px;padding-bottom:40px}
+.sec.pjm>.wrap>h2{font-size:2.2rem;margin-bottom:32px}
+.media{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:28px}
+.mfig{margin:0}
+.mfig img{width:100%;height:auto;border-radius:8px;display:block}
+.mfig .img-placeholder{aspect-ratio:4/3}
+.mfig figcaption,.mvid figcaption{margin-top:10px;font-size:.88em;color:var(--mu)}
+.mfig figcaption strong,.mvid figcaption strong{color:var(--tx)}
+.mvid{margin:0;grid-column:1/-1}
+.vwrap{position:relative;aspect-ratio:16/9;border-radius:8px;overflow:hidden;background:#000}
+.vwrap iframe,.vwrap video{position:absolute;inset:0;width:100%;height:100%;border:0}
+.vwrap>.img-placeholder{position:absolute;inset:0;height:100%}
+.mfile{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;padding:20px 24px;border:1px solid var(--bd);border-radius:8px;background:color-mix(in srgb,var(--tx) 6%,transparent)}
+.mfile p{margin:.3em 0 0;color:var(--mu);font-size:.9em}
+.pjn{padding-top:20px;padding-bottom:80px}
+.pj-pn{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+ @media(max-width:800px){.hero{grid-template-columns:1fr;gap:28px;min-height:auto;padding:48px 0}.hero-image{height:360px}.project,.res{grid-template-columns:1fr}.pgrid{grid-template-columns:1fr 1fr}.project-image{max-width:340px}.xrow{grid-template-columns:1fr}.pj-intro{flex-direction:column-reverse;gap:30px}.pj-cover{flex:none;width:100%;max-width:340px}.pjn{padding-bottom:40px}header{height:68px}nav{gap:14px}.sec{padding:58px 0}}
+@media(max-width:560px){.wrap,header,.hero{width:min(100% - 32px,1120px)}.pgrid{grid-template-columns:1fr}.hero-image{height:300px}.hero-content h1{font-size:2.8rem}.project{gap:24px}.soc{display:none}.project-title{font-size:1.55rem}header{align-items:center}}
+#fab{display:block;position:fixed;right:18px;bottom:18px;width:46px;height:46px;border:0;border-radius:50%;background:var(--ac);color:var(--bg);font-size:20px;cursor:pointer;z-index:30;box-shadow:0 10px 30px #0005}
+#ed{display:none}body.editing #ed{display:flex;position:fixed;top:0;right:0;bottom:0;width:380px;z-index:40;flex-direction:column;background:#f7f8fa;color:#1d252c;font:13px/1.45 system-ui,sans-serif;box-shadow:-8px 0 30px #0004}#ed .eh{padding:12px 14px;background:#fff;border-bottom:1px solid #dbe0e5;display:grid;gap:8px}#ed .eb{overflow:auto;flex:1;padding:8px 14px 60px}#ed .btns{display:flex;gap:6px;flex-wrap:wrap}#ed button{font:inherit;padding:6px 10px;border:1px solid #bcc4cb;border-radius:5px;background:#fff;color:#1d252c;cursor:pointer}#ed button.p,#ed button.on{background:#1d252c;border-color:#1d252c;color:#fff}#ed label{display:grid;gap:4px;margin:9px 0;color:#4d5963;font-size:12px;font-weight:700}#ed input:not([type=range]):not([type=file]),#ed textarea,#ed select{width:100%;padding:7px 8px;border:1px solid #bbc3ca;border-radius:5px;background:#fff;color:#1d252c;font:inherit;font-weight:400}#ed input[type=color]{width:64px;height:32px;padding:0;border:1px solid #bbc3ca}#ed details{margin:8px 0;border:1px solid #dbe0e5;border-radius:6px;background:#fff;padding:0 10px}#ed summary{display:flex;justify-content:space-between;gap:8px;padding:10px 0;font-weight:700;cursor:pointer}#ed .ct{display:flex;gap:3px}#ed .ct button{padding:2px 7px}#ed .note{color:#697681;font-size:12px}#ed h4{margin:16px 0 4px}#savestat{color:#b00020;font-size:12px}
+.snapshot{display:none}.snapshot.home,.snapshot:target{display:block}.snapshot:target~.snapshot.home{display:none}.snapshot .chips,.snapshot .cform{display:none}
+.pgrid{align-items:stretch;gap:22px}.pcard,.project,.project:first-of-type{border:1px solid var(--bd);border-radius:16px;background:color-mix(in srgb,var(--tx) 5%,var(--bg));overflow:hidden;padding:0}
+.pcard{display:flex;flex-direction:column;border-top:3px solid var(--ac)}.pcard:focus-within,.pcard:hover{border-color:var(--ac)}.pcard h3 a{text-decoration:none}.pcard h3{font-size:1.55rem;line-height:1.15}.pcard .cb{display:flex;flex-direction:column;flex:1;padding:24px}.pcard .plinks{margin-top:auto;padding-top:16px}.pcard .psum{line-height:1.5}.pcard .pimg img,.project-image img{aspect-ratio:16/10;object-fit:cover;border:0;border-radius:0}.pimg:not(:has(img)),.project-image:not(:has(img)),.hero-image:not(:has(img)),.pj-cover:not(:has(img)){display:none}
+.hero:not(:has(.hero-image img)){grid-template-columns:1fr;min-height:0;padding-block:clamp(70px,10vw,145px)}.hero-content{max-width:810px}.project{margin:16px 0;gap:0}.project:not(:has(.project-image img)){grid-template-columns:1fr}.project-content{padding:clamp(20px,3vw,34px)}.job{padding:24px 0;border-top:1px solid var(--bd)}.job h3{font-family:var(--hf);margin:.3em 0}.job li{max-width:80ch}.btn.alt{background:transparent;color:var(--tx)!important}
+@media(max-width:760px){body.editing #ed{width:min(100%,380px)}body.editing #site{margin-right:0}}
+
 `;
 {const st=$('#x4')||document.head.appendChild(Object.assign(document.createElement('style'),{id:'x4'}));st.textContent=CSS}
 
@@ -170,12 +255,12 @@ const F={
  i:(l,p)=>{const v=String(get(p)||'');return `<label>${l}<input data-p="${p}" placeholder="${v.startsWith('data:')?'(uploaded image)':'Image URL or upload below'}" value="${v.startsWith('data:')?'':esc(v)}"></label><div class="btns"><input type="file" accept="image/*" data-up="${p}"><button data-a="clr" data-p="${p}">Remove</button></div>`},
  pdf:()=>`<p class="note">${S.resume.file?'Uploaded: '+esc(S.resume.name):'No PDF uploaded yet.'}</p><div class="btns"><input type="file" accept="application/pdf,.pdf" data-pdf="1"><button data-a="clrpdf">Remove</button></div>`};
 const D=(k,title,body,ctl='')=>`<details data-k="${k}"${OPEN.has(k)?' open':''}><summary><span>${esc(title)}</span>${ctl}</summary>${body}</details>`;
-const mv=(p,i)=>`<span class="ct"><button data-a="mv" data-p="${p}" data-i="${i}" data-d="-1" title="Move up">↑</button><button data-a="mv" data-p="${p}" data-i="${i}" data-d="1" title="Move down">↓</button><button data-a="rm" data-p="${p}" data-i="${i}" title="Delete">✕</button></span>`;
+const mv=(p,i)=>`<span class="ct"><button data-a="mv" data-p="${p}" data-i="${i}" data-d="-1" title="Move up">Up</button><button data-a="mv" data-p="${p}" data-i="${i}" data-d="1" title="Move down">Down</button><button data-a="rm" data-p="${p}" data-i="${i}" title="Delete">X</button></span>`;
 
 /* ---------- page building blocks ---------- */
 const ul=t=>{const l=lines(t);return l.length?`<ul>${l.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''};
 const tg=t=>{const c=chips(t);return c.length?`<p class="tags">${c.map(x=>`<span>${esc(x)}</span>`).join('')}</p>`:''};
-const ph=(a,b)=>`<div class="img-placeholder"><div class="img-placeholder-text"><div>🖼️</div><div>${esc(a)}</div><div>${esc(b)}</div></div></div>`;
+const ph=(a,b)=>`<div class="img-placeholder"><div class="img-placeholder-text"><div>[Image]</div><div>${esc(a)}</div><div>${esc(b)}</div></div></div>`;
 const pic=(src,alt,a,b)=>src?`<img src="${esc(imgSrc(src))}" alt="${esc(alt)}">`:ph(a,b);
 const lnk=(u,l)=>u?`<p class="plink"><a class="btn" href="${esc(fixUrl(u))}" target="_blank" rel="noopener">${esc(l||'Open →')}</a></p>`:'';
 const ext=(u,l)=>u?`<a class="btn alt" href="${esc(fixUrl(u))}" target="_blank" rel="noopener">${esc(l||'Open →')}</a>`:'';
@@ -201,7 +286,9 @@ function medium(m){
  return `<div class="mfile"><div><div class="rtype">File</div><strong>${esc(m.title||'File')}</strong>${m.caption?`<p>${esc(m.caption)}</p>`:''}</div>${m.src?ext(m.src,'Open file →'):''}</div>`}
 
 /* Only re-renders sections whose HTML changed (keeps videos/PDF from reloading while you type) */
+let capture=null;
 function mount(parts){
+ if(capture){capture(parts);return}
  const host=$('#site');
  parts.forEach(([k,html],i)=>{
   const cur=host.children[i];
@@ -252,15 +339,17 @@ function site(){
  const resume=['resume',`<section class="sec"><div class="wrap"><h2>${esc(R.title)}</h2>${R.intro?`<p class="rintro">${esc(R.intro)}</p>`:''}${u?`<div class="rbtns"><a class="btn" href="${u}" target="_blank" rel="noopener">Open in new tab</a><a class="btn" href="${u}" download="${esc(R.name||'resume.pdf')}">Download PDF</a></div><iframe class="rframe" src="${u}#view=FitH" title="Resume"></iframe>`:`<div class="img-placeholder rph"><div class="img-placeholder-text"><div>📄</div><div>RESUME</div><div>Upload a PDF in the editor (Content → Resume)</div></div></div>`}</div></section>`];
  const skills=['skills',`<section class="sec"><div class="wrap"><h2>${esc(K.title)}</h2>${K.items.map(x=>`<article class="xrow"><div class="xl"><h3>${esc(x.title)}</h3></div><div class="xr">${tg(x.tags)}</div></article>`).join('')}</div></section>`];
  const contact=['contact',`<section class="contact"><h2>${esc(c.title)}</h2><p class="intro">${esc(c.intro)}</p><form class="cform"><label>Name<input name="name" type="text" required placeholder="Your name"></label><label>Email<input name="email" type="email" required placeholder="you@example.com"></label><label>Message<textarea name="message" required placeholder="Write your message..."></textarea></label><button type="submit">Send message</button><p class="cstat" role="status"></p></form></section>`];
- mount([hdr,hero,about,feat,resume,skills,contact,ftr]);
+ const experience=['experience',`<section class="sec"><div class="wrap"><h2>${esc(S.experience.title)}</h2>${S.experience.items.map(x=>`<article class="job"><p class="pmeta">${esc(x.org)} · ${esc(x.date)}</p><h3>${esc(x.title)}</h3>${ul(x.desc)}</article>`).join('')}</div></section>`];
+ mount([hdr,hero,about,feat,experience,...(u?[resume]:[]),skills,contact,ftr]);
+
 }
 
 function theme(){
  const t=S.theme;
  $('#theme').textContent=`:root{--bg:${t.bg};--tx:${t.tx};--mu:${t.mu};--ac:${t.ac};--bd:color-mix(in srgb,${t.tx} 20%,transparent);--hf:'${t.hf}',system-ui,sans-serif;--bf:'${t.bf}',system-ui,sans-serif;--fs:${t.fs}px;--lh:${t.lh}}body{background:${t.bg}}`;
  const f=[...new Set([t.hf,t.bf])].filter(x=>!SYS.includes(x)).map(x=>'family='+x.replace(/ /g,'+')+':wght@400;700').join('&');
- let l=$('#gf');if(!l){l=document.createElement('link');l.id='gf';l.rel='stylesheet';document.head.appendChild(l)}
- l.href=f?`https://fonts.googleapis.com/css2?${f}&display=swap`:''}
+ let l=$('#gf');if(!f){l?.remove();return}if(!l){l=document.createElement('link');l.id='gf';l.rel='stylesheet';document.head.appendChild(l)}
+ if(l.dataset.fonts===f)return;l.dataset.fonts=f; l.href=f?`https://fonts.googleapis.com/css2?${f}&display=swap`:''}
 function stat(){const el=$('#savestat');if(el)el.textContent=SAVEERR?'⚠ Draft is too big to autosave in this browser. Click Export now to keep your changes.':''}
 function upd(){if(EDIT){try{localStorage.setItem(KEY,JSON.stringify(S));SAVEERR=false}catch(e){SAVEERR=true}}theme();site();stat()}
 
@@ -323,6 +412,7 @@ function build(){
  D('about','About (centered)',F.t('Title','about.title')+F.a('Text (one paragraph per line)','about.text',7))+
  D('fp','Featured projects section',F.t('Section title','projects.title')+F.r('How many to show (from top of the list)','projects.featured',1,6)+F.t('Button text','projects.cta'))+
  D('rs','Resume (PDF)',F.t('Section title','resume.title')+F.a('Intro text','resume.intro',2)+F.pdf())+
+ list('experience','Experience & leadership',F.t('Section title','experience.title'),q=>F.t('Role',q+'title')+F.t('Organization',q+'org')+F.t('Dates',q+'date')+F.a('Highlights (one per line)',q+'desc',5),x=>x.org||x.title,'')+
  list('skills','Skills',F.t('Section title','skills.title'),q=>F.t('Category',q+'title')+F.a('Skills (comma separated)',q+'tags',3),x=>x.title||'Category','')+
  D('ct','Contact',F.t('Title','contact.title')+F.a('Intro text','contact.intro',2)+F.t('Your email','contact.email','email')+F.t('Form endpoint URL (optional)','contact.endpoint')+`<p class="note">Leave the endpoint blank and the form opens the visitor's email app. Paste a Formspree URL to get messages in your inbox instead.</p>`)+
  '<h4>Projects directory & project pages</h4>'+
@@ -364,14 +454,39 @@ ed.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)retur
  if(a=='rst'){if(!confirm('Discard all edits and go back to the saved version?'))return;S=norm(clone(DEF));try{localStorage.removeItem(KEY)}catch(x){}}
  upd();build()});
 
+function snapshotPages(){
+ const prior=[PAGE,SLUG,TAGF],pages=[];
+ capture=parts=>{
+  const id=PAGE==='project'?'project/'+SLUG:PAGE;
+  let content=parts.map(part=>part[1]).join('');
+  if(PAGE==='home'){
+   const address=esc(S.contact.email||'');
+   if(address)content=content.replace('<form class="cform">',`<a href="mailto:${address}">${address}</a><form class="cform">`);
+   if(S.resume.file)content=content.split(blobUrl(S.resume.file)).join(esc(S.resume.file));
+  }
+  pages.push(`<div class="snapshot ${PAGE}" id="${esc(id)}">${content}</div>`);
+ };
+ try{
+  TAGF='';PAGE='projects';site();
+  for(const slug of slugs()){PAGE='project';SLUG=slug;site()}
+  PAGE='home';site();return pages.join('\n');
+ }finally{capture=null;[PAGE,SLUG,TAGF]=prior}
+}
+function exportHTML(){
+ const serialized=JSON.stringify(S).replace(/</g,'\\u003c');
+ const revision=Date.now().toString(36);
+ const runtime=$('#portfolio-app').textContent;
+ return `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(S.theme.logo)} | Mechanical Engineering</title><style id="theme">${$('#theme').textContent}</style><style id="x4">${CSS}</style></head>
+<body><div id="site">${snapshotPages()}</div><aside id="ed" aria-label="Portfolio editor"></aside><button id="fab" aria-label="Edit portfolio">Edit</button>
+<script type="application/json" id="data" data-revision="${revision}">${serialized}<\/script>
+<script id="portfolio-app">${runtime}<\/script></body></html>`;
+}
 function exp(){
- const d=document.documentElement.cloneNode(true);
- d.querySelector('#site').innerHTML='';d.querySelector('#ed').innerHTML='';d.querySelector('#theme').textContent='';
- d.querySelector('#gf')?.remove();d.querySelector('#x4')?.remove();d.querySelector('body').className='';
- d.querySelector('#data').textContent=JSON.stringify(S).replace(/</g,'\\u003c');
  const a=document.createElement('a');
- a.href=URL.createObjectURL(new Blob(['<!DOCTYPE html>\n'+d.outerHTML],{type:'text/html'}));
- a.download='index.html';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+ a.href=URL.createObjectURL(new Blob([exportHTML()],{type:'text/html'}));
+ a.download='index.html';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
 
 function startEdit(){
  EDIT=true;
@@ -391,4 +506,4 @@ addEventListener('hashchange',route);
 try{route()}catch(err){
  console.error(err);
  $('#site').innerHTML='<div style="padding:40px;font:16px system-ui;color:#fff;background:#b00020">Site error: '+esc(err.message)+'<br><small>Press F12 → Console for details.</small></div>'}
-</script>
+</script></body></html>
