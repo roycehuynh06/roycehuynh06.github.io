@@ -1,6 +1,12 @@
 <script>
+/* create any missing page pieces so the site can never be blank */
+const mk=(tag,id,parent=document.body)=>document.getElementById(id)||parent.appendChild(Object.assign(document.createElement(tag),{id}));
+mk('div','site');mk('div','ed');mk('style','theme',document.head);
+if(!document.getElementById('fab')){mk('button','fab').textContent='✎'}
 const $=s=>document.querySelector(s),ed=$('#ed');
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const clone=o=>JSON.parse(JSON.stringify(o)),KEY='portfolio-draft-v5';
+const DEF=(()=>{try{return JSON.parse($('#data').textContent)}catch(e){console.error('Could not read #data',e);return {}}})();
 const clone=o=>JSON.parse(JSON.stringify(o)),DEF=JSON.parse($('#data').textContent),KEY='portfolio-draft-v5';
 const lines=t=>String(t||'').split('\n').map(x=>x.trim()).filter(Boolean);
 const chips=t=>String(t||'').split(',').map(x=>x.trim()).filter(Boolean);
@@ -34,7 +40,15 @@ const BASE={theme:{bg:'#293851',tx:'#c6d4e7',mu:'#add5f5',ac:'#fafafa',hf:'Georg
 const fill=(o,d)=>{for(const k in d){if(o[k]==null)o[k]=clone(d[k]);else if(d[k]&&typeof d[k]=='object'&&!Array.isArray(d[k]))fill(o[k],d[k])}return o};
 /* Fills in any fields your saved data doesn't have yet (so old data keeps working) */
 function norm(o){
- fill(o,BASE);
+ function norm(o){
+ o.theme=Object.assign({logo:'Portfolio',navLabel:'Projects',linkedin:'',github:'',instagram:'',bg:'#293851',tx:'#c6d4e7',mu:'#add5f5',ac:'#fafafa',hf:'Georgia',bf:'Arial',fs:17,lh:1.6},o.theme||{});
+ o.hero=Object.assign({title:'',bio:'',img:''},o.hero||{});
+ o.about=Object.assign({title:'About',text:''},o.about||{});
+ o.contact=Object.assign({title:'Contact',intro:'',email:'',endpoint:''},o.contact||{});
+ o.resume=Object.assign({title:'Resume',intro:'',file:'',name:'resume.pdf'},o.resume||{});
+ o.skills=Object.assign({title:'Skills',items:[]},o.skills||{});o.skills.items=o.skills.items||[];
+ o.projects=Object.assign({title:'Projects',cta:'See all projects →',featured:3,items:[]},o.projects||{});o.projects.items=o.projects.items||[];
+ o.footer=o.footer??'';
  o.page2=Object.assign({title:'Projects & CAD',intro:'',allTitle:'All Projects'},o.page2||{});
  o.resources=Object.assign({title:'CAD Files & Resources',intro:'',items:[]},o.resources||{});
  o.resources.items=o.resources.items||[];
@@ -336,5 +350,7 @@ function route(){
 if(location.protocol==='file:')document.body.classList.add('local');
 $('#fab').addEventListener('click',()=>{location.hash='#edit'});
 addEventListener('hashchange',route);
-route();
+try{route()}catch(err){
+ console.error(err);
+ $('#site').innerHTML='<div style="padding:40px;font:16px system-ui;color:#fff;background:#b00020">Site error: '+esc(err.message)+'<br><small>Press F12 → Console for details.</small></div>'}
 </script>
