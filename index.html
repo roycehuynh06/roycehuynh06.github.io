@@ -1,346 +1,706 @@
-<script>
-/* create any missing page pieces so the site can never be blank */
-const mk=(tag,id,parent=document.body)=>document.getElementById(id)||parent.appendChild(Object.assign(document.createElement(tag),{id}));
-mk('div','site');mk('div','ed');mk('style','theme',document.head);
-if(!document.getElementById('fab')){mk('button','fab').textContent='✎'}
-const $=s=>document.querySelector(s),ed=$('#ed');
-const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const clone=o=>JSON.parse(JSON.stringify(o)),KEY='portfolio-draft-v5';
-const DEF=(()=>{try{return JSON.parse($('#data').textContent)}catch(e){console.error('Could not read #data',e);return {}}})();
-const lines=t=>String(t||'').split('\n').map(x=>x.trim()).filter(Boolean);
-const chips=t=>String(t||'').split(',').map(x=>x.trim()).filter(Boolean);
-/* "www.site.com" becomes a working link; javascript:/data: links are blocked */
-const fixUrl=u=>{u=String(u||'').trim();if(!u)return '';if(/^(javascript|data|vbscript):/i.test(u))return '#';
- if(/^[a-z][a-z0-9+.-]*:/i.test(u)||/^[/#.]/.test(u))return u;
- if(/^(www\.|[\w-]+\.(com|org|net|io|edu|dev|me|co)\b)/i.test(u))return 'https://'+u;return u};
-const imgSrc=u=>{u=String(u||'');return /^data:image\//i.test(u)?u:fixUrl(u)};
-const slugify=t=>String(t||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
-/* Turns a video/Drive/YouTube link into something embeddable */
-function embedOf(u){u=fixUrl(u);if(!u||u==='#')return null;let m;
- if(m=u.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{11})/))return{t:'i',s:'https://www.youtube.com/embed/'+m[1]};
- if(m=u.match(/vimeo\.com\/(?:video\/)?(\d+)/))return{t:'i',s:'https://player.vimeo.com/video/'+m[1]};
- if(m=u.match(/drive\.google\.com\/file\/d\/([\w-]+)/))return{t:'i',s:'https://drive.google.com/file/d/'+m[1]+'/preview'};
- if(/\.(mp4|webm|ogg)(\?|#|$)/i.test(u))return{t:'v',s:u};
- return null}
-/* Uploaded PDF (base64) -> temporary blob: URL for the viewer */
-const BLOBS=new Map();
-function blobUrl(d){if(!d)return '';if(!d.startsWith('data:'))return d;if(BLOBS.has(d))return BLOBS.get(d);
- try{const i=d.indexOf(','),m=(d.slice(5,i).split(';')[0])||'application/pdf',bin=atob(d.slice(i+1)),u8=new Uint8Array(bin.length);
-  for(let k=0;k<bin.length;k++)u8[k]=bin.charCodeAt(k);
-  const url=URL.createObjectURL(new Blob([u8],{type:m}));BLOBS.set(d,url);return url}catch(e){return ''}}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portfolio</title>
+  <style id="theme"></style>
+  <style>
+    :root {
+      --bg: #293851;
+      --tx: #c6d4e7;
+      --mu: #add5f5;
+      --ac: #fafafa;
+      --bd: color-mix(in srgb, #c6d4e7 20%, transparent);
+      --hf: Georgia, system-ui, sans-serif;
+      --bf: Arial, system-ui, sans-serif;
+      --fs: 17px;
+      --lh: 1.6;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--bf);
+      font-size: var(--fs);
+      line-height: var(--lh);
+      color: var(--tx);
+      background: var(--bg);
+    }
+    a { color: var(--ac); text-decoration: none; }
+    a:hover { opacity: 0.85; }
+    .wrap { max-width: 1060px; margin: 0 auto; padding: 0 24px; }
+    .sec { padding: 64px 0; border-top: 1px solid var(--bd); }
 
-/* Fills in any fields your saved data doesn't have yet (so old data keeps working) */
-function norm(o){
- o.theme=Object.assign({logo:'Portfolio',navLabel:'Projects',linkedin:'',github:'',instagram:'',bg:'#293851',tx:'#c6d4e7',mu:'#add5f5',ac:'#fafafa',hf:'Georgia',bf:'Arial',fs:17,lh:1.6},o.theme||{});
- o.hero=Object.assign({title:'',bio:'',img:''},o.hero||{});
- o.about=Object.assign({title:'About',text:''},o.about||{});
- o.contact=Object.assign({title:'Contact',intro:'',email:'',endpoint:''},o.contact||{});
- o.resume=Object.assign({title:'Resume',intro:'',file:'',name:'resume.pdf'},o.resume||{});
- o.skills=Object.assign({title:'Skills',items:[]},o.skills||{});o.skills.items=o.skills.items||[];
- o.projects=Object.assign({title:'Projects',cta:'See all projects →',featured:3,items:[]},o.projects||{});o.projects.items=o.projects.items||[];
- o.footer=o.footer??'';
- o.page2=Object.assign({title:'Projects & CAD',intro:'',allTitle:'All Projects'},o.page2||{});
- o.resources=Object.assign({title:'CAD Files & Resources',intro:'',items:[]},o.resources||{});
- o.resources.items=o.resources.items||[];
- o.projects.featured=o.projects.featured||3;
- o.projects.items.forEach(p=>{
-  ['title','date','desc','tags','link','img','summary','body'].forEach(k=>p[k]=p[k]||'');
-  p.linkLabel=p.linkLabel||'Link →';
-  if(!Array.isArray(p.media))p.media=[];
-  p.media.forEach(m=>{m.type=m.type||'image';m.title=m.title||'';m.caption=m.caption||'';m.src=m.src||''});
-  if(!p.slug)p.slug=slugify(p.title)||'project'});
- return o}
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      padding: 20px 24px;
+      max-width: 1060px;
+      margin: 0 auto;
+    }
+    .logo { font-family: var(--hf); font-size: 1.35rem; font-weight: 700; color: var(--tx); }
+    header nav { display: flex; gap: 18px; flex-wrap: wrap; align-items: center; }
+    header nav a { color: var(--mu); font-size: 0.95rem; }
+    header nav a.on, header nav a:hover { color: var(--ac); }
 
-let S=norm(clone(DEF)),tab='style',EDIT=false,PAGE='home',SLUG='',TAGF='',SAVEERR=false,SL=[];const OPEN=new Set(['c']);
-const get=p=>p.split('.').reduce((o,k)=>o?.[k],S);
-const set=(p,v)=>{const a=p.split('.'),l=a.pop();a.reduce((o,k)=>o[k],S)[l]=v};
-const FONTS=['Arial','Georgia','Courier New','Trebuchet MS','Verdana','Inter','DM Sans','Poppins','Oswald','Playfair Display','Merriweather'];
-const SYS=['Arial','Georgia','Courier New','Trebuchet MS','Verdana','system-ui'];
-const PRE={Slate:{bg:'#293851',tx:'#c6d4e7',mu:'#add5f5',ac:'#fafafa'},Ocean:{bg:'#0a2a5e',tx:'#eaf3ff',mu:'#a9c4da',ac:'#7fd1ff'},Midnight:{bg:'#050d24',tx:'#e6eeff',mu:'#8fa3c8',ac:'#4d8dff'},'Sky (light)':{bg:'#e8f1ff',tx:'#0a2a5e',mu:'#4a638f',ac:'#1a73e8'}};
-const ADD={'projects.items':{title:'New project',date:'',summary:'',desc:'Add details',tags:'',link:'',linkLabel:'Link →',img:'',body:'',media:[]},
- 'projects.items.media':{type:'image',title:'',caption:'',src:''},
- 'resources.items':{title:'New resource',type:'',desc:'',link:'',linkLabel:'Open files →',img:''},
- 'skills.items':{title:'New category',tags:''}};
-const PH='## Overview\nWhat the project was and why it mattered.\n## My role\nWhat I owned and who I worked with.\n## Decisions & judgment\n- A choice I made, the options I weighed, and why I picked this one.\n## Results\nWhat worked, with numbers if you have them.\n## What I would change\nWhat I learned.';
+    .hero {
+      max-width: 1060px;
+      margin: 0 auto;
+      padding: 32px 24px 64px;
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 40px;
+      align-items: center;
+    }
+    .hero-image img, .hero-image .img-placeholder {
+      width: 100%;
+      aspect-ratio: 4/5;
+      object-fit: cover;
+      border-radius: 10px;
+      display: block;
+    }
+    .hero-content h1 {
+      font-family: var(--hf);
+      font-size: clamp(2rem, 4.5vw, 3.2rem);
+      line-height: 1.1;
+      margin: 0 0 16px;
+    }
+    .hero-content p { margin: 0; color: var(--mu); }
 
-/* ---------- page styles (added by this script) ---------- */
-const CSS=`
-.plinks{display:flex;gap:12px;flex-wrap:wrap;margin:18px 0 0}
-.btn.alt{border-color:var(--bd);color:var(--tx)}
-.btn.alt:hover{background:none;border-color:var(--ac);color:var(--ac)}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin:-32px 0 32px}
-.chip{font:inherit;font-size:.85em;padding:5px 14px;border:1px solid var(--bd);border-radius:99px;background:none;color:var(--mu);cursor:pointer}
-.chip:hover{border-color:var(--ac);color:var(--ac)}
-.chip.on{background:var(--ac);border-color:var(--ac);color:var(--bg)}
-.pimg{display:block}
-.pimg img,.pimg .img-placeholder{width:100%;aspect-ratio:4/5;object-fit:cover;display:block;border-radius:0}
-.pcard h3 a{color:var(--tx)}.pcard h3 a:hover{color:var(--ac);opacity:1}
-.psum{margin:0 0 .6em;opacity:.9}
-.project-image a{display:block}
-.back{display:inline-block;margin-bottom:28px;color:var(--mu)}.back:hover{color:var(--ac);opacity:1}
-.pj{padding-bottom:20px}
-.pj-intro{display:flex;gap:60px;align-items:flex-start}
-.pj-text{flex:1;min-width:0}
-.pj-text h1{font-family:var(--hf);font-size:clamp(2.2rem,5vw,4rem);line-height:1.05;margin:0 0 .3em;letter-spacing:-.02em}
-.lead{font-size:1.15em;margin:0 0 1em}
-.pj-text>ul{margin:0;padding-left:1.2em}.pj-text>ul li{margin:.4em 0;opacity:.92}
-.pj-cover{flex:0 0 340px;max-width:100%}
-.pj-cover img,.pj-cover .img-placeholder{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:8px;display:block}
-.pj-bodysec{padding-top:40px;padding-bottom:40px}
-.prose{max-width:760px}
-.prose h3{font-family:var(--hf);font-size:1.6rem;line-height:1.2;margin:1.8em 0 .5em}
-.prose h3:first-child{margin-top:0}
-.prose p{margin:0 0 1.1em}
-.prose ul{margin:0 0 1.2em;padding-left:1.2em}.prose li{margin:.4em 0}
-.soon{color:var(--mu);font-style:italic}
-.pjm{padding-top:40px;padding-bottom:40px}
-.sec.pjm>.wrap>h2{font-size:2.2rem;margin-bottom:32px}
-.media{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:28px}
-.mfig{margin:0}
-.mfig img{width:100%;height:auto;border-radius:8px;display:block}
-.mfig .img-placeholder{aspect-ratio:4/3}
-.mfig figcaption,.mvid figcaption{margin-top:10px;font-size:.88em;color:var(--mu)}
-.mfig figcaption strong,.mvid figcaption strong{color:var(--tx)}
-.mvid{margin:0;grid-column:1/-1}
-.vwrap{position:relative;aspect-ratio:16/9;border-radius:8px;overflow:hidden;background:#000}
-.vwrap iframe,.vwrap video{position:absolute;inset:0;width:100%;height:100%;border:0}
-.vwrap>.img-placeholder{position:absolute;inset:0;height:100%}
-.mfile{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;padding:20px 24px;border:1px solid var(--bd);border-radius:8px;background:color-mix(in srgb,var(--tx) 6%,transparent)}
-.mfile p{margin:.3em 0 0;color:var(--mu);font-size:.9em}
-.pjn{padding-top:20px;padding-bottom:80px}
-.pj-pn{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
-@media(max-width:800px){.pj-intro{flex-direction:column-reverse;gap:30px}.pj-cover{flex:none;width:100%;max-width:340px}.pjn{padding-bottom:40px}}
-`;
-{const st=$('#x4')||document.head.appendChild(Object.assign(document.createElement('style'),{id:'x4'}));st.textContent=CSS}
+    .about, .contact { max-width: 760px; margin: 0 auto; padding: 56px 24px; border-top: 1px solid var(--bd); }
+    .about h2, .contact h2, .sec h2, .phead h1 {
+      font-family: var(--hf);
+      font-size: 2rem;
+      margin: 0 0 20px;
+    }
+    .phead { padding: 48px 0 24px; }
+    .phead p, .rintro { color: var(--mu); max-width: 700px; }
 
-/* ---------- editor field helpers ---------- */
-const F={
- t:(l,p,x='text')=>`<label>${l}<input type="${x}" data-p="${p}" value="${esc(get(p))}"></label>`,
- a:(l,p,r=3,ph='')=>`<label>${l}<textarea rows="${r}" data-p="${p}"${ph?` placeholder="${esc(ph)}"`:''}>${esc(get(p))}</textarea></label>`,
- r:(l,p,a,b,s=1)=>`<label>${l} <output>${get(p)}</output><input type="range" min="${a}" max="${b}" step="${s}" data-p="${p}" value="${get(p)}"></label>`,
- s:(l,p,o)=>`<label>${l}<select data-p="${p}">${o.map(x=>`<option value="${esc(x)}"${get(p)==x?' selected':''}>${esc(x)}</option>`).join('')}</select></label>`,
- i:(l,p)=>{const v=String(get(p)||'');return `<label>${l}<input data-p="${p}" placeholder="${v.startsWith('data:')?'(uploaded image)':'Image URL or upload below'}" value="${v.startsWith('data:')?'':esc(v)}"></label><div class="btns"><input type="file" accept="image/*" data-up="${p}"><button data-a="clr" data-p="${p}">Remove</button></div>`},
- pdf:()=>`<p class="note">${S.resume.file?'Uploaded: '+esc(S.resume.name):'No PDF uploaded yet.'}</p><div class="btns"><input type="file" accept="application/pdf,.pdf" data-pdf="1"><button data-a="clrpdf">Remove</button></div>`};
-const D=(k,title,body,ctl='')=>`<details data-k="${k}"${OPEN.has(k)?' open':''}><summary><span>${esc(title)}</span>${ctl}</summary>${body}</details>`;
-const mv=(p,i)=>`<span class="ct"><button data-a="mv" data-p="${p}" data-i="${i}" data-d="-1" title="Move up">↑</button><button data-a="mv" data-p="${p}" data-i="${i}" data-d="1" title="Move down">↓</button><button data-a="rm" data-p="${p}" data-i="${i}" title="Delete">✕</button></span>`;
+    .project {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      gap: 28px;
+      align-items: start;
+      margin-bottom: 36px;
+    }
+    .project-image img, .project-image .img-placeholder {
+      width: 100%;
+      aspect-ratio: 4/5;
+      object-fit: cover;
+      border-radius: 8px;
+      display: block;
+    }
+    .project-title { margin: 0 0 6px; font-family: var(--hf); font-size: 1.4rem; }
+    .pmeta { color: var(--mu); font-size: 0.9rem; margin: 0 0 12px; }
+    .tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
+    .tags span {
+      font-size: 0.8rem;
+      padding: 3px 10px;
+      border: 1px solid var(--bd);
+      border-radius: 999px;
+      color: var(--mu);
+    }
+    .btn {
+      display: inline-block;
+      padding: 9px 16px;
+      border: 1px solid var(--ac);
+      border-radius: 6px;
+      color: var(--ac);
+      font-size: 0.92rem;
+    }
+    .btn:hover { background: var(--ac); color: var(--bg); opacity: 1; }
+    .cta { margin-top: 24px; }
 
-/* ---------- page building blocks ---------- */
-const ul=t=>{const l=lines(t);return l.length?`<ul>${l.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''};
-const tg=t=>{const c=chips(t);return c.length?`<p class="tags">${c.map(x=>`<span>${esc(x)}</span>`).join('')}</p>`:''};
-const ph=(a,b)=>`<div class="img-placeholder"><div class="img-placeholder-text"><div>🖼️</div><div>${esc(a)}</div><div>${esc(b)}</div></div></div>`;
-const pic=(src,alt,a,b)=>src?`<img src="${esc(imgSrc(src))}" alt="${esc(alt)}">`:ph(a,b);
-const lnk=(u,l)=>u?`<p class="plink"><a class="btn" href="${esc(fixUrl(u))}" target="_blank" rel="noopener">${esc(l||'Open →')}</a></p>`:'';
-const ext=(u,l)=>u?`<a class="btn alt" href="${esc(fixUrl(u))}" target="_blank" rel="noopener">${esc(l||'Open →')}</a>`:'';
-const ra=i=>`href="#project/${esc(SL[i])}" data-page="project" data-slug="${esc(SL[i])}"`;
-const pl=i=>`<a class="btn" ${ra(i)}>View project →</a>`;
-function slugs(){const seen={};return S.projects.items.map(p=>{const b=slugify(p.slug||p.title)||'project';let s=b,n=2;while(seen[s])s=b+'-'+n++;seen[s]=1;return s})}
+    .pgrid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 24px;
+    }
+    .pcard {
+      border: 1px solid var(--bd);
+      border-radius: 8px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .pcard .cb { padding: 16px; }
+    .pcard h3 { margin: 0 0 6px; font-family: var(--hf); }
 
-/* write-up text: one paragraph per line, "## " = heading, "- " = bullet */
-function prose(t){const out=[];let u=[];
- const flush=()=>{if(u.length){out.push('<ul>'+u.map(x=>`<li>${esc(x)}</li>`).join('')+'</ul>');u=[]}};
- lines(t).forEach(l=>{
-  if(/^##\s+/.test(l)){flush();out.push(`<h3>${esc(l.replace(/^##\s+/,''))}</h3>`)}
-  else if(/^-\s+/.test(l))u.push(l.replace(/^-\s+/,''));
-  else{flush();out.push(`<p>${esc(l)}</p>`)}});
- flush();return out.join('')}
+    .res {
+      display: grid;
+      grid-template-columns: 180px 1fr;
+      gap: 20px;
+      margin-bottom: 24px;
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--bd);
+    }
+    .res-img img, .res-img .img-placeholder {
+      width: 100%;
+      aspect-ratio: 4/3;
+      object-fit: cover;
+      border-radius: 6px;
+      display: block;
+    }
+    .rtype { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--mu); margin-bottom: 4px; }
 
-function medium(m){
- const cap=(m.title||m.caption)?`<figcaption>${m.title?`<strong>${esc(m.title)}</strong>`:''}${m.title&&m.caption?' — ':''}${esc(m.caption)}</figcaption>`:'';
- if(m.type==='image')return `<figure class="mfig">${m.src?`<img src="${esc(imgSrc(m.src))}" alt="${esc(m.title||m.caption||'Project image')}">`:ph('IMAGE','Add an image in the editor')}${cap}</figure>`;
- if(m.type==='video'){const e=embedOf(m.src);
-  const inner=!m.src?ph('VIDEO','Paste a YouTube / Drive / Vimeo link'):e?(e.t==='v'?`<video controls preload="metadata" src="${esc(e.s)}"></video>`:`<iframe src="${esc(e.s)}" title="${esc(m.title||'Video')}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen loading="lazy"></iframe>`):'';
-  return `<figure class="mvid">${inner?`<div class="vwrap">${inner}</div>`:`<p>${ext(m.src,'Watch video →')}</p>`}${cap}</figure>`}
- return `<div class="mfile"><div><div class="rtype">File</div><strong>${esc(m.title||'File')}</strong>${m.caption?`<p>${esc(m.caption)}</p>`:''}</div>${m.src?ext(m.src,'Open file →'):''}</div>`}
+    .rbtns { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+    .rframe { width: 100%; height: 540px; border: 1px solid var(--bd); border-radius: 8px; background: #fff; }
+    .rph { height: 220px; }
 
-/* Only re-renders sections whose HTML changed (keeps videos/PDF from reloading while you type) */
-function mount(parts){
- const host=$('#site');
- parts.forEach(([k,html],i)=>{
-  const cur=host.children[i];
-  if(cur&&cur.dataset.k===k&&cur._h===html)return;
-  const tp=document.createElement('template');tp.innerHTML=html;
-  const el=tp.content.firstElementChild;el.dataset.k=k;el._h=html;
-  cur?host.replaceChild(el,cur):host.appendChild(el)});
- while(host.children.length>parts.length)host.lastElementChild.remove()}
+    .xrow { display: flex; flex-wrap: wrap; gap: 16px 32px; align-items: baseline; padding: 14px 0; border-bottom: 1px solid var(--bd); }
+    .xl h3 { margin: 0; font-size: 1.05rem; }
 
-function site(){
- const t=S.theme,h=S.hero,a=S.about,c=S.contact,P=S.projects,G=S.page2,R=S.resume,K=S.skills,X=S.resources;
- SL=slugs();
- const soc=[['LinkedIn',t.linkedin],['GitHub',t.github],['Instagram',t.instagram]].filter(x=>x[1]).map(x=>`<a class="soc" href="${esc(fixUrl(x[1]))}" target="_blank" rel="noopener">${x[0]}</a>`).join('');
- const hdr=['hdr',`<header><a class="logo" href="#home" data-page="home">${esc(t.logo)}</a><nav><a href="#projects" data-page="projects" class="${PAGE!='home'?'on':''}">${esc(t.navLabel)}</a>${soc}</nav></header>`];
- const ftr=['ftr',`<footer>${esc(S.footer)}</footer>`];
+    .cform { display: grid; gap: 14px; }
+    .cform label { display: grid; gap: 6px; font-size: 0.9rem; }
+    .cform input, .cform textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--bd);
+      background: color-mix(in srgb, var(--tx) 6%, transparent);
+      color: var(--tx);
+      font: inherit;
+    }
+    .cform textarea { min-height: 110px; resize: vertical; }
+    .cform button {
+      justify-self: start;
+      padding: 10px 18px;
+      border: 1px solid var(--ac);
+      border-radius: 6px;
+      background: var(--ac);
+      color: var(--bg);
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .cstat { color: var(--mu); font-size: 0.9rem; margin: 0; }
 
- /* ----- one project's own page ----- */
- if(PAGE=='project'){
-  const i=SL.indexOf(SLUG),p=S.projects.items[i];
-  if(!p){mount([hdr,['nf',`<section class="sec"><div class="wrap"><h1>Project not found</h1><p><a class="btn" href="#projects" data-page="projects">← ${esc(G.allTitle)}</a></p></div></section>`],ftr]);return}
-  const top=['pj-top',`<section class="sec pj"><div class="wrap"><a class="back" href="#projects" data-page="projects">← ${esc(G.allTitle)}</a><div class="pj-intro"><div class="pj-text"><h1>${esc(p.title)}</h1><p class="pmeta">${esc(p.date)}</p>${p.summary?`<p class="lead">${esc(p.summary)}</p>`:''}${ul(p.desc)}${tg(p.tags)}${p.link?`<p class="plinks">${ext(p.link,p.linkLabel)}</p>`:''}</div><div class="pj-cover">${pic(p.img,p.title,'COVER IMAGE','Vertical project photo')}</div></div></div></section>`];
-  const body=['pj-body',`<section class="sec pj-bodysec"><div class="wrap"><div class="prose">${p.body.trim()?prose(p.body):'<p class="soon">Full write-up coming soon.</p>'}</div></div></section>`];
-  const lk=p.link&&embedOf(p.link)&&!p.media.some(m=>m.src&&fixUrl(m.src)===fixUrl(p.link))?[{type:'video',title:String(p.linkLabel||'Video').replace(/\s*→\s*$/,''),caption:'',src:p.link}]:[];
-  const all=lk.concat(p.media);
-  const parts=[hdr,top,body];
-  if(all.length)parts.push(['pj-media',`<section class="sec pjm"><div class="wrap"><h2>Gallery, video & files</h2><div class="media">${all.map(medium).join('')}</div></div></section>`]);
-  const n=S.projects.items.length,pv=(i-1+n)%n,nx=(i+1)%n;
-  parts.push(['pj-nav',`<section class="sec pjn"><div class="wrap pj-pn">${n>1?`<a class="btn alt" ${ra(pv)}>← ${esc(S.projects.items[pv].title)}</a>`:'<span></span>'}<a class="btn alt" href="#projects" data-page="projects">All projects</a>${n>1?`<a class="btn alt" ${ra(nx)}>${esc(S.projects.items[nx].title)} →</a>`:'<span></span>'}</div></section>`],ftr);
-  mount(parts);return}
+    footer {
+      max-width: 1060px;
+      margin: 0 auto;
+      padding: 32px 24px 64px;
+      border-top: 1px solid var(--bd);
+      color: var(--mu);
+      font-size: 0.9rem;
+    }
 
- /* ----- projects directory ----- */
- if(PAGE=='projects'){
-  const tagsAll=[...new Set(P.items.flatMap(p=>chips(p.tags)))];
-  if(TAGF&&!tagsAll.includes(TAGF))TAGF='';
-  const shown=P.items.map((p,i)=>({p,i})).filter(x=>!TAGF||chips(x.p.tags).includes(TAGF));
-  const chipsHtml=tagsAll.length>1?`<div class="chips"><button class="chip${TAGF?'':' on'}" data-filter="">All</button>${tagsAll.map(x=>`<button class="chip${x===TAGF?' on':''}" data-filter="${esc(x)}">${esc(x)}</button>`).join('')}</div>`:'';
-  const card=({p,i})=>`<article class="pcard"><a class="pimg" ${ra(i)}>${pic(p.img,p.title,'PROJECT '+(i+1),p.title)}</a><div class="cb"><h3><a ${ra(i)}>${esc(p.title)}</a></h3><p class="pmeta">${esc(p.date)}</p><p class="psum">${esc(p.summary||lines(p.desc)[0]||'')}</p>${tg(p.tags)}<p class="plinks">${pl(i)}${ext(p.link,p.linkLabel)}</p></div></article>`;
-  const parts=[hdr,['p2head',`<section class="phead"><div class="wrap"><h1>${esc(G.title)}</h1><p>${esc(G.intro)}</p></div></section>`],
-   ['allp',`<section class="sec"><div class="wrap"><h2>${esc(G.allTitle)}</h2>${chipsHtml}<div class="pgrid">${shown.map(card).join('')}</div></div></section>`]];
-  if(X.items.length)parts.push(['res',`<section class="sec"><div class="wrap"><h2>${esc(X.title)}</h2>${X.intro?`<p class="rintro">${esc(X.intro)}</p>`:''}${X.items.map(r=>`<article class="res"><div class="res-img">${pic(r.img,r.title,'CAD / RESOURCE',r.title)}</div><div class="res-body">${r.type?`<div class="rtype">${esc(r.type)}</div>`:''}<h3>${esc(r.title)}</h3>${r.desc?`<p>${esc(r.desc)}</p>`:''}${lnk(r.link,r.linkLabel)}</div></article>`).join('')}</div></section>`]);
-  parts.push(ftr);mount(parts);return}
+    .img-placeholder {
+      display: grid;
+      place-items: center;
+      text-align: center;
+      padding: 16px;
+      border: 1px dashed var(--bd);
+      border-radius: 8px;
+      background: color-mix(in srgb, var(--tx) 5%, transparent);
+      color: var(--mu);
+      font-size: 0.85rem;
+    }
 
- /* ----- home ----- */
- const hero=['hero',`<section class="hero"><div class="hero-image">${h.img?`<img src="${esc(imgSrc(h.img))}" alt="Portrait of ${esc(t.logo)}">`:ph('HERO IMAGE','Vertical / portrait photo')}</div><div class="hero-content"><h1>${esc(h.title)}</h1><p>${esc(h.bio)}</p></div></section>`];
- const about=['about',`<section class="about"><h2>${esc(a.title)}</h2>${lines(a.text).map(p=>`<p>${esc(p)}</p>`).join('')}</section>`];
- const feat=['feat',`<section class="sec"><div class="wrap"><h2>${esc(P.title)}</h2>${P.items.slice(0,P.featured).map((p,i)=>`<article class="project"><div class="project-image"><a ${ra(i)}>${pic(p.img,p.title,'PROJECT '+(i+1),p.title)}</a></div><div class="project-content"><h3 class="project-title">${esc(p.title)}</h3><p class="pmeta">${esc(p.date)}</p>${ul(p.desc)}${tg(p.tags)}<p class="plinks">${pl(i)}${ext(p.link,p.linkLabel)}</p></div></article>`).join('')}<p class="cta"><a class="btn" href="#projects" data-page="projects">${esc(P.cta)}</a></p></div></section>`];
- const u=blobUrl(R.file);
- const resume=['resume',`<section class="sec"><div class="wrap"><h2>${esc(R.title)}</h2>${R.intro?`<p class="rintro">${esc(R.intro)}</p>`:''}${u?`<div class="rbtns"><a class="btn" href="${u}" target="_blank" rel="noopener">Open in new tab</a><a class="btn" href="${u}" download="${esc(R.name||'resume.pdf')}">Download PDF</a></div><iframe class="rframe" src="${u}#view=FitH" title="Resume"></iframe>`:`<div class="img-placeholder rph"><div class="img-placeholder-text"><div>📄</div><div>RESUME</div><div>Upload a PDF in the editor (Content → Resume)</div></div></div>`}</div></section>`];
- const skills=['skills',`<section class="sec"><div class="wrap"><h2>${esc(K.title)}</h2>${K.items.map(x=>`<article class="xrow"><div class="xl"><h3>${esc(x.title)}</h3></div><div class="xr">${tg(x.tags)}</div></article>`).join('')}</div></section>`];
- const contact=['contact',`<section class="contact"><h2>${esc(c.title)}</h2><p class="intro">${esc(c.intro)}</p><form class="cform"><label>Name<input name="name" type="text" required placeholder="Your name"></label><label>Email<input name="email" type="email" required placeholder="you@example.com"></label><label>Message<textarea name="message" required placeholder="Write your message..."></textarea></label><button type="submit">Send message</button><p class="cstat" role="status"></p></form></section>`];
- mount([hdr,hero,about,feat,resume,skills,contact,ftr]);
-}
+    /* Editor & FAB */
+    #fab {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      z-index: 900;
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      border: 1px solid var(--bd);
+      background: var(--ac);
+      color: var(--bg);
+      font-size: 1.2rem;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+    }
+    #ed { display: none; }
+    body.editing #ed {
+      display: flex;
+      flex-direction: column;
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: min(400px, 100vw);
+      z-index: 1000;
+      background: #141923;
+      color: #eef2f7;
+      border-left: 1px solid rgba(255, 255, 255, 0.14);
+      font-family: system-ui, sans-serif;
+      font-size: 14px;
+    }
+    body.editing #site { margin-right: min(400px, 100vw); }
+    .eh { padding: 14px 16px; border-bottom: 1px solid rgba(255, 255, 255, 0.12); display: grid; gap: 10px; }
+    .eb { padding: 14px 16px 48px; overflow: auto; flex: 1; }
+    .eb h4 { margin: 18px 0 8px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: #9fb0c7; }
+    .eb label { display: grid; gap: 4px; margin-bottom: 10px; font-size: 12px; color: #cbd5e1; }
+    .eb input[type="text"], .eb input[type="email"], .eb input:not([type]), .eb textarea, .eb select {
+      width: 100%;
+      padding: 7px 9px;
+      border-radius: 5px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: #0d1118;
+      color: #f8fafc;
+      font: inherit;
+    }
+    .eb details { border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 6px; padding: 8px 10px; margin-bottom: 10px; background: rgba(255, 255, 255, 0.02); }
+    .eb summary { cursor: pointer; font-weight: 600; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .eb .note { font-size: 12px; color: #94a3b8; margin: 6px 0 10px; }
+    .btns { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+    .eb button {
+      padding: 5px 10px;
+      border-radius: 5px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: #1e293b;
+      color: #f1f5f9;
+      font: inherit;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .eb button.p, .eb button.on { background: #3b82f6; border-color: #3b82f6; color: #fff; }
+    .ct { display: inline-flex; gap: 4px; }
+    #savestat { font-size: 12px; color: #fbbf24; }
 
-function theme(){
- const t=S.theme;
- $('#theme').textContent=`:root{--bg:${t.bg};--tx:${t.tx};--mu:${t.mu};--ac:${t.ac};--bd:color-mix(in srgb,${t.tx} 20%,transparent);--hf:'${t.hf}',system-ui,sans-serif;--bf:'${t.bf}',system-ui,sans-serif;--fs:${t.fs}px;--lh:${t.lh}}body{background:${t.bg}}`;
- const f=[...new Set([t.hf,t.bf])].filter(x=>!SYS.includes(x)).map(x=>'family='+x.replace(/ /g,'+')+':wght@400;700').join('&');
- let l=$('#gf');if(!l){l=document.createElement('link');l.id='gf';l.rel='stylesheet';document.head.appendChild(l)}
- l.href=f?`https://fonts.googleapis.com/css2?${f}&display=swap`:''}
-function stat(){const el=$('#savestat');if(el)el.textContent=SAVEERR?'⚠ Draft is too big to autosave in this browser. Click Export now to keep your changes.':''}
-function upd(){if(EDIT){try{localStorage.setItem(KEY,JSON.stringify(S));SAVEERR=false}catch(e){SAVEERR=true}}theme();site();stat()}
+    @media (max-width: 760px) {
+      .hero, .project, .res { grid-template-columns: 1fr; }
+      body.editing #site { margin-right: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div id="site"></div>
+  <div id="ed"></div>
+  <button id="fab" type="button" aria-label="Edit site">✎</button>
 
-/* ----- navigation: #home, #projects, #project/your-slug (edit mode swaps pages without changing the URL) ----- */
-function go(p,slug){
- PAGE=p;SLUG=(slug||'').toLowerCase();
- const h=p==='home'?'home':p==='projects'?'projects':'project/'+SLUG;
- if(EDIT){site();window.scrollTo(0,0);return}
- if(location.hash.slice(1).toLowerCase()===h)route();else location.hash=h}
-$('#site').addEventListener('click',e=>{
- const f=e.target.closest('[data-filter]');
- if(f){TAGF=f.dataset.filter===TAGF?'':f.dataset.filter;site();return}
- const a=e.target.closest('a[data-page]');if(!a)return;e.preventDefault();go(a.dataset.page,a.dataset.slug)});
+  <script id="data" type="application/json">
+  {
+    "theme": {
+      "logo": "Alex Rivera",
+      "navLabel": "Projects",
+      "linkedin": "",
+      "github": "",
+      "instagram": "",
+      "bg": "#293851",
+      "tx": "#c6d4e7",
+      "mu": "#add5f5",
+      "ac": "#fafafa",
+      "hf": "Georgia",
+      "bf": "Arial",
+      "fs": 17,
+      "lh": 1.6
+    },
+    "hero": {
+      "title": "Mechanical & Product Designer",
+      "bio": "Building practical hardware, CAD assemblies, and clean digital interfaces.",
+      "img": ""
+    },
+    "about": {
+      "title": "About",
+      "text": "Write a short paragraph about your background, focus areas, and what you enjoy building.\nClick the pencil icon in the bottom-right corner to edit everything directly in your browser and export a new index.html."
+    },
+    "projects": {
+      "title": "Featured Projects",
+      "cta": "See all projects →",
+      "featured": 3,
+      "items": [
+        {
+          "title": "Sample Project",
+          "slug": "sample-project",
+          "date": "2026",
+          "summary": "A starter project card you can customize or replace in the editor.",
+          "desc": "Designed core enclosure and tolerances\nValidated prototype fit and assembly flow",
+          "tags": "CAD, Prototyping, Design",
+          "link": "",
+          "linkLabel": "Link →",
+          "img": "",
+          "body": "",
+          "media": []
+        }
+      ]
+    },
+    "resume": {
+      "title": "Resume",
+      "intro": "",
+      "file": "",
+      "name": "resume.pdf"
+    },
+    "skills": {
+      "title": "Skills",
+      "items": [
+        {
+          "title": "Tools & CAD",
+          "tags": "SolidWorks, Fusion 360, Git"
+        }
+      ]
+    },
+    "contact": {
+      "title": "Contact",
+      "intro": "Get in touch about roles, collaborations, or project inquiries.",
+      "email": "hello@example.com",
+      "endpoint": ""
+    },
+    "page2": {
+      "title": "Projects & CAD",
+      "intro": "Browse all projects and engineering resources.",
+      "allTitle": "All Projects"
+    },
+    "resources": {
+      "title": "CAD Files & Resources",
+      "intro": "",
+      "items": []
+    },
+    "footer": "© 2026 Portfolio"
+  }
+  </script>
 
-/* Contact form: uses endpoint (e.g. Formspree) if set, else opens email app */
-$('#site').addEventListener('submit',async e=>{
- if(!e.target.matches('.cform'))return;e.preventDefault();
- const f=e.target,d=new FormData(f),n=d.get('name'),em=d.get('email'),m=d.get('message'),c=S.contact,st=f.querySelector('.cstat');
- if(c.endpoint){
-  st.textContent='Sending...';
-  try{const r=await fetch(c.endpoint,{method:'POST',headers:{Accept:'application/json'},body:d});
-   if(r.ok){st.textContent='Thanks! Your message was sent.';f.reset()}else st.textContent='Something went wrong. Please try again.'}
-  catch(x){st.textContent='Could not send. Please try again.'}
- }else{
-  location.href=`mailto:${c.email}?subject=${encodeURIComponent('Portfolio message from '+n)}&body=${encodeURIComponent(m+'\n\n— '+n+' ('+em+')')}`;
-  st.textContent='Opening your email app...';
- }});
+  <script>
+  /* create any missing page pieces so the site can never be blank */
+  const mk=(tag,id,parent=document.body)=>document.getElementById(id)||parent.appendChild(Object.assign(document.createElement(tag),{id}));
+  mk('div','site');mk('div','ed');mk('style','theme',document.head);
+  if(!document.getElementById('fab')){mk('button','fab').textContent='✎'}
+  const $=s=>document.querySelector(s),ed=$('#ed');
+  const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const clone=o=>JSON.parse(JSON.stringify(o)),KEY='portfolio-draft-v5';
+  const DEF=(()=>{try{return JSON.parse($('#data')?.textContent||'{}')}catch(e){console.error('Could not read #data',e);return {}}})();
+  const lines=t=>String(t||'').split('\n').map(x=>x.trim()).filter(Boolean);
+  const chips=t=>String(t||'').split(',').map(x=>x.trim()).filter(Boolean);
+  /* "www.site.com" becomes a working link; javascript:/data: links are blocked */
+  const fixUrl=u=>{u=String(u||'').trim();if(!u)return '';if(/^(javascript|data|vbscript):/i.test(u))return '#';
+   if(/^[a-z][a-z0-9+.-]*:/i.test(u)||/^[/#.]/.test(u))return u;
+   if(/^(www\.|[\w-]+\.(com|org|net|io|edu|dev|me|co)\b)/i.test(u))return 'https://'+u;return u};
+  const imgSrc=u=>{u=String(u||'');return /^data:image\//i.test(u)?u:fixUrl(u)};
+  const slugify=t=>String(t||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
+  /* Turns a video/Drive/YouTube link into something embeddable */
+  function embedOf(u){u=fixUrl(u);if(!u||u==='#')return null;let m;
+   if(m=u.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{11})/))return{t:'i',s:'https://www.youtube.com/embed/'+m[1]};
+   if(m=u.match(/vimeo\.com\/(?:video\/)?(\d+)/))return{t:'i',s:'https://player.vimeo.com/video/'+m[1]};
+   if(m=u.match(/drive\.google\.com\/file\/d\/([\w-]+)/))return{t:'i',s:'https://drive.google.com/file/d/'+m[1]+'/preview'};
+   if(/\.(mp4|webm|ogg)(\?|#|$)/i.test(u))return{t:'v',s:u};
+   return null}
+  /* Uploaded PDF (base64) -> temporary blob: URL for the viewer */
+  const BLOBS=new Map();
+  function blobUrl(d){if(!d)return '';if(!d.startsWith('data:'))return d;if(BLOBS.has(d))return BLOBS.get(d);
+   try{const i=d.indexOf(','),m=(d.slice(5,i).split(';')[0])||'application/pdf',bin=atob(d.slice(i+1)),u8=new Uint8Array(bin.length);
+    for(let k=0;k<bin.length;k++)u8[k]=bin.charCodeAt(k);
+    const url=URL.createObjectURL(new Blob([u8],{type:m}));BLOBS.set(d,url);return url}catch(e){return ''}}
 
-/* ---------- editor ---------- */
-function mediaFields(q,m){
- return F.s('Type',q+'type',['image','video','file'])+F.t('Title',q+'title')+F.t('Caption',q+'caption')+
- (m.type==='image'?F.i('Image',q+'src'):F.t(m.type==='video'?'Video link (YouTube, Vimeo, Google Drive, or .mp4)':'File link (Google Drive, GitHub, GrabCAD…)',q+'src'))}
-function projFields(i){
- const p=S.projects.items[i],q=`projects.items.${i}.`;
- return F.t('Title',q+'title')+F.t('Page address (a–z, 0–9, dashes)',q+'slug')+F.t('Date / role',q+'date')+
- F.a('Short summary (directory card + top of project page)',q+'summary',2)+
- F.a('Highlights (one bullet per line)',q+'desc',4)+
- F.t('Tags (comma separated)',q+'tags')+
- F.t('External link (video, CAD, GitHub… optional)',q+'link')+F.t('External link button text',q+'linkLabel')+
- F.i('Cover image (vertical)',q+'img')+
- D(`projects${i}w`,'Project page: write-up',`<p class="note">One paragraph per line. Start a line with "## " for a heading or "- " for a bullet.</p>`+F.a('Write-up',q+'body',14,PH))+
- D(`projects${i}m`,'Project page: images, video & files',`<p class="note">Images upload here. Videos and CAD files are links (YouTube, Drive, GitHub…), because they're too big to store in the page.</p>`+
-  p.media.map((m,k)=>D(`projects${i}m${k}`,`${m.type}: ${m.title||'untitled'}`,mediaFields(q+`media.${k}.`,m),mv(q+'media',k))).join('')+
-  `<div class="btns"><button data-a="add" data-p="${q}media">+ Add image / video / file</button></div>`)}
+  /* Fills in any fields your saved data doesn't have yet (so old data keeps working) */
+  function norm(o){
+   o=o||{};
+   o.theme=Object.assign({logo:'Portfolio',navLabel:'Projects',linkedin:'',github:'',instagram:'',bg:'#293851',tx:'#c6d4e7',mu:'#add5f5',ac:'#fafafa',hf:'Georgia',bf:'Arial',fs:17,lh:1.6},o.theme||{});
+   o.hero=Object.assign({title:'',bio:'',img:''},o.hero||{});
+   o.about=Object.assign({title:'About',text:''},o.about||{});
+   o.contact=Object.assign({title:'Contact',intro:'',email:'',endpoint:''},o.contact||{});
+   o.resume=Object.assign({title:'Resume',intro:'',file:'',name:'resume.pdf'},o.resume||{});
+   o.skills=Object.assign({title:'Skills',items:[]},o.skills||{});o.skills.items=o.skills.items||[];
+   o.projects=Object.assign({title:'Projects',cta:'See all projects →',featured:3,items:[]},o.projects||{});o.projects.items=o.projects.items||[];
+   o.footer=o.footer??'';
+   o.page2=Object.assign({title:'Projects & CAD',intro:'',allTitle:'All Projects'},o.page2||{});
+   o.resources=Object.assign({title:'CAD Files & Resources',intro:'',items:[]},o.resources||{});
+   o.resources.items=o.resources.items||[];
+   o.projects.featured=o.projects.featured||3;
+   o.projects.items.forEach(p=>{
+    ['title','date','desc','tags','link','img','summary','body'].forEach(k=>p[k]=p[k]||'');
+    p.linkLabel=p.linkLabel||'Link →';
+    if(!Array.isArray(p.media))p.media=[];
+    p.media.forEach(m=>{m.type=m.type||'image';m.title=m.title||'';m.caption=m.caption||'';m.src=m.src||''});
+    if(!p.slug)p.slug=slugify(p.title)||'project'});
+   return o}
 
-function build(){
- const sc=$('.eb')?.scrollTop||0,T='theme.';
- const style=`<h4>Presets</h4><div class="btns">${Object.keys(PRE).map(k=>`<button data-a="pre" data-k="${esc(k)}">${esc(k)}</button>`).join('')}</div>`+
- D('c','Colors',F.t('Background',T+'bg','color')+F.t('Text',T+'tx','color')+F.t('Muted text',T+'mu','color')+F.t('Accent (buttons, placeholders)',T+'ac','color'))+
- D('f','Fonts & Size',F.s('Heading font',T+'hf',FONTS)+F.s('Body font',T+'bf',FONTS)+F.r('Text size (px)',T+'fs',14,24)+F.r('Line height',T+'lh',1.2,2,.1));
+  let S=norm(clone(DEF)),tab='style',EDIT=false,PAGE='home',SLUG='',TAGF='',SAVEERR=false,SL=[];const OPEN=new Set(['c']);
+  const get=p=>p.split('.').reduce((o,k)=>o?.[k],S);
+  const set=(p,v)=>{const a=p.split('.'),l=a.pop();a.reduce((o,k)=>o[k],S)[l]=v};
+  const FONTS=['Arial','Georgia','Courier New','Trebuchet MS','Verdana','Inter','DM Sans','Poppins','Oswald','Playfair Display','Merriweather'];
+  const SYS=['Arial','Georgia','Courier New','Trebuchet MS','Verdana','system-ui'];
+  const PRE={Slate:{bg:'#293851',tx:'#c6d4e7',mu:'#add5f5',ac:'#fafafa'},Ocean:{bg:'#0a2a5e',tx:'#eaf3ff',mu:'#a9c4da',ac:'#7fd1ff'},Midnight:{bg:'#050d24',tx:'#e6eeff',mu:'#8fa3c8',ac:'#4d8dff'},'Sky (light)':{bg:'#e8f1ff',tx:'#0a2a5e',mu:'#4a638f',ac:'#1a73e8'}};
+  const ADD={'projects.items':{title:'New project',date:'',summary:'',desc:'Add details',tags:'',link:'',linkLabel:'Link →',img:'',body:'',media:[]},
+   'projects.items.media':{type:'image',title:'',caption:'',src:''},
+   'resources.items':{title:'New resource',type:'',desc:'',link:'',linkLabel:'Open files →',img:''},
+   'skills.items':{title:'New category',tags:''}};
+  const PH='## Overview\nWhat the project was and why it mattered.\n## My role\nWhat I owned and who I worked with.\n## Decisions & judgment\n- A choice I made, the options I weighed, and why I picked this one.\n## Results\nWhat worked, with numbers if you have them.\n## What I would change\nWhat I learned.';
 
- const list=(key,title,head,fields,lab,note)=>D(key,title,head+(note?`<p class="note">${note}</p>`:'')+
-  get(key+'.items').map((x,i)=>D(`${key}${i}`,lab(x,i),fields(`${key}.items.${i}.`),mv(key+'.items',i))).join('')+
-  `<div class="btns"><button data-a="add" data-p="${key}.items">+ Add</button></div>`);
+  /* ---------- page styles (added by this script) ---------- */
+  const CSS=`
+  .plinks{display:flex;gap:12px;flex-wrap:wrap;margin:18px 0 0}
+  .btn.alt{border-color:var(--bd);color:var(--tx)}
+  .btn.alt:hover{background:none;border-color:var(--ac);color:var(--ac)}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin:-32px 0 32px}
+  .chip{font:inherit;font-size:.85em;padding:5px 14px;border:1px solid var(--bd);border-radius:99px;background:none;color:var(--mu);cursor:pointer}
+  .chip:hover{border-color:var(--ac);color:var(--ac)}
+  .chip.on{background:var(--ac);border-color:var(--ac);color:var(--bg)}
+  .pimg{display:block}
+  .pimg img,.pimg .img-placeholder{width:100%;aspect-ratio:4/5;object-fit:cover;display:block;border-radius:0}
+  .pcard h3 a{color:var(--tx)}.pcard h3 a:hover{color:var(--ac);opacity:1}
+  .psum{margin:0 0 .6em;opacity:.9}
+  .project-image a{display:block}
+  .back{display:inline-block;margin-bottom:28px;color:var(--mu)}.back:hover{color:var(--ac);opacity:1}
+  .pj{padding-bottom:20px}
+  .pj-intro{display:flex;gap:60px;align-items:flex-start}
+  .pj-text{flex:1;min-width:0}
+  .pj-text h1{font-family:var(--hf);font-size:clamp(2.2rem,5vw,4rem);line-height:1.05;margin:0 0 .3em;letter-spacing:-.02em}
+  .lead{font-size:1.15em;margin:0 0 1em}
+  .pj-text>ul{margin:0;padding-left:1.2em}.pj-text>ul li{margin:.4em 0;opacity:.92}
+  .pj-cover{flex:0 0 340px;max-width:100%}
+  .pj-cover img,.pj-cover .img-placeholder{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:8px;display:block}
+  .pj-bodysec{padding-top:40px;padding-bottom:40px}
+  .prose{max-width:760px}
+  .prose h3{font-family:var(--hf);font-size:1.6rem;line-height:1.2;margin:1.8em 0 .5em}
+  .prose h3:first-child{margin-top:0}
+  .prose p{margin:0 0 1.1em}
+  .prose ul{margin:0 0 1.2em;padding-left:1.2em}.prose li{margin:.4em 0}
+  .soon{color:var(--mu);font-style:italic}
+  .pjm{padding-top:40px;padding-bottom:40px}
+  .sec.pjm>.wrap>h2{font-size:2.2rem;margin-bottom:32px}
+  .media{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:28px}
+  .mfig{margin:0}
+  .mfig img{width:100%;height:auto;border-radius:8px;display:block}
+  .mfig .img-placeholder{aspect-ratio:4/3}
+  .mfig figcaption,.mvid figcaption{margin-top:10px;font-size:.88em;color:var(--mu)}
+  .mfig figcaption strong,.mvid figcaption strong{color:var(--tx)}
+  .mvid{margin:0;grid-column:1/-1}
+  .vwrap{position:relative;aspect-ratio:16/9;border-radius:8px;overflow:hidden;background:#000}
+  .vwrap iframe,.vwrap video{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .vwrap>.img-placeholder{position:absolute;inset:0;height:100%}
+  .mfile{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;padding:20px 24px;border:1px solid var(--bd);border-radius:8px;background:color-mix(in srgb,var(--tx) 6%,transparent)}
+  .mfile p{margin:.3em 0 0;color:var(--mu);font-size:.9em}
+  .pjn{padding-top:20px;padding-bottom:80px}
+  .pj-pn{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+  @media(max-width:800px){.pj-intro{flex-direction:column-reverse;gap:30px}.pj-cover{flex:none;width:100%;max-width:340px}.pjn{padding-bottom:40px}}
+  `;
+  {const st=$('#x4')||document.head.appendChild(Object.assign(document.createElement('style'),{id:'x4'}));st.textContent=CSS}
 
- const content=
- D('h','Header & links',F.t('Site title','theme.logo')+F.t('Header link to the projects page','theme.navLabel')+F.t('LinkedIn URL (optional)','theme.linkedin')+F.t('GitHub URL (optional)','theme.github')+F.t('Instagram URL (optional)','theme.instagram'))+
- '<h4>Home page</h4>'+
- D('hero','Hero',F.t('Title','hero.title')+F.a('Bio','hero.bio',3)+F.i('Hero image (vertical)','hero.img'))+
- D('about','About (centered)',F.t('Title','about.title')+F.a('Text (one paragraph per line)','about.text',7))+
- D('fp','Featured projects section',F.t('Section title','projects.title')+F.r('How many to show (from top of the list)','projects.featured',1,6)+F.t('Button text','projects.cta'))+
- D('rs','Resume (PDF)',F.t('Section title','resume.title')+F.a('Intro text','resume.intro',2)+F.pdf())+
- list('skills','Skills',F.t('Section title','skills.title'),q=>F.t('Category',q+'title')+F.a('Skills (comma separated)',q+'tags',3),x=>x.title||'Category','')+
- D('ct','Contact',F.t('Title','contact.title')+F.a('Intro text','contact.intro',2)+F.t('Your email','contact.email','email')+F.t('Form endpoint URL (optional)','contact.endpoint')+`<p class="note">Leave the endpoint blank and the form opens the visitor's email app. Paste a Formspree URL to get messages in your inbox instead.</p>`)+
- '<h4>Projects directory & project pages</h4>'+
- D('pp','Directory heading',F.t('Title','page2.title')+F.a('Intro','page2.intro',3)+F.t('Directory heading + "back" link text','page2.allTitle'))+
- D('projects','All projects',`<p class="note">★ = featured on the home page (top of the list). Each project has its own page: open one below to write it up. Click a project on the site preview to see its page.</p>`+
-  S.projects.items.map((p,i)=>D(`projects${i}`,(i<S.projects.featured?'★ ':'')+(p.title||'Project'),projFields(i),mv('projects.items',i))).join('')+
-  `<div class="btns"><button data-a="add" data-p="projects.items">+ Add project</button></div>`)+
- list('resources','Other CAD files & resources (directory page, optional)',F.t('Section title','resources.title')+F.a('Intro (optional)','resources.intro',2),q=>F.t('Title',q+'title')+F.t('Type (e.g. SolidWorks / STEP)',q+'type')+F.a('Description',q+'desc',3)+F.t('Link to the files',q+'link')+F.t('Link button text',q+'linkLabel')+F.i('Image / render',q+'img'),x=>x.title||'Resource','Optional. Per-project files now live on each project page; delete these if you don\'t need them.')+
- D('ft','Footer',F.t('Footer text','footer'));
+  /* ---------- editor field helpers ---------- */
+  const F={
+   t:(l,p,x='text')=>`<label>${l}<input type="${x}" data-p="${p}" value="${esc(get(p))}"></label>`,
+   a:(l,p,r=3,ph='')=>`<label>${l}<textarea rows="${r}" data-p="${p}"${ph?` placeholder="${esc(ph)}"`:''}>${esc(get(p))}</textarea></label>`,
+   r:(l,p,a,b,s=1)=>`<label>${l} <output>${get(p)}</output><input type="range" min="${a}" max="${b}" step="${s}" data-p="${p}" value="${get(p)}"></label>`,
+   s:(l,p,o)=>`<label>${l}<select data-p="${p}">${o.map(x=>`<option value="${esc(x)}"${get(p)==x?' selected':''}>${esc(x)}</option>`).join('')}</select></label>`,
+   i:(l,p)=>{const v=String(get(p)||'');return `<label>${l}<input data-p="${p}" placeholder="${v.startsWith('data:')?'(uploaded image)':'Image URL or upload below'}" value="${v.startsWith('data:')?'':esc(v)}"></label><div class="btns"><input type="file" accept="image/*" data-up="${p}"><button data-a="clr" data-p="${p}">Remove</button></div>`},
+   pdf:()=>`<p class="note">${S.resume.file?'Uploaded: '+esc(S.resume.name):'No PDF uploaded yet.'}</p><div class="btns"><input type="file" accept="application/pdf,.pdf" data-pdf="1"><button data-a="clrpdf">Remove</button></div>`};
+  const D=(k,title,body,ctl='')=>`<details data-k="${k}"${OPEN.has(k)?' open':''}><summary><span>${esc(title)}</span>${ctl}</summary>${body}</details>`;
+  const mv=(p,i)=>`<span class="ct"><button data-a="mv" data-p="${p}" data-i="${i}" data-d="-1" title="Move up">↑</button><button data-a="mv" data-p="${p}" data-i="${i}" data-d="1" title="Move down">↓</button><button data-a="rm" data-p="${p}" data-i="${i}" title="Delete">✕</button></span>`;
 
- ed.innerHTML=`<div class="eh"><b>Portfolio editor</b><div class="btns"><button class="p" data-a="exp">Export</button><button data-a="rst">Reset</button><button data-a="x">Close</button></div><div class="btns"><button data-a="tab" data-k="style" class="${tab=='style'?'on':''}">Style</button><button data-a="tab" data-k="content" class="${tab=='content'?'on':''}">Content</button></div><div id="savestat"></div></div><div class="eb">${tab=='style'?style:content}</div>`;
- $('.eb').scrollTop=sc;stat()}
+  /* ---------- page building blocks ---------- */
+  const ul=t=>{const l=lines(t);return l.length?`<ul>${l.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''};
+  const tg=t=>{const c=chips(t);return c.length?`<p class="tags">${c.map(x=>`<span>${esc(x)}</span>`).join('')}</p>`:''};
+  const ph=(a,b)=>`<div class="img-placeholder"><div class="img-placeholder-text"><div>🖼️</div><div>${esc(a)}</div><div>${esc(b)}</div></div></div>`;
+  const pic=(src,alt,a,b)=>src?`<img src="${esc(imgSrc(src))}" alt="${esc(alt)}">`:ph(a,b);
+  const lnk=(u,l)=>u?`<p class="plink"><a class="btn" href="${esc(fixUrl(u))}" target="_blank" rel="noopener">${esc(l||'Open →')}</a></p>`:'';
+  const ext=(u,l)=>u?`<a class="btn alt" href="${esc(fixUrl(u))}" target="_blank" rel="noopener">${esc(l||'Open →')}</a>`:'';
+  const ra=i=>`href="#project/${esc(SL[i])}" data-page="project" data-slug="${esc(SL[i])}"`;
+  const pl=i=>`<a class="btn" ${ra(i)}>View project →</a>`;
+  function slugs(){const seen={};return S.projects.items.map(p=>{const b=slugify(p.slug||p.title)||'project';let s=b,n=2;while(seen[s])s=b+'-'+n++;seen[s]=1;return s})}
 
-ed.addEventListener('input',e=>{const t=e.target,p=t.dataset.p;if(!p)return;
- set(p,t.type=='range'?+t.value:t.value);
- const o=t.parentNode.querySelector('output');if(o)o.textContent=t.value;upd();
- if(/\.media\.\d+\.type$/.test(p))build()});
-ed.addEventListener('change',e=>{const t=e.target,f=t.files&&t.files[0];if(!f)return;
- if(t.dataset.up){const p=t.dataset.up,r=new FileReader();
-  r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,1400/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);set(p,c.toDataURL('image/jpeg',.82));upd();build()};im.src=r.result};r.readAsDataURL(f)}
- else if(t.dataset.pdf){
-  if(!/pdf/i.test(f.type)&&!/\.pdf$/i.test(f.name)){alert('Please choose a PDF file.');t.value='';return}
-  if(f.size>3e6&&!confirm('This PDF is over 3 MB and may be too big to autosave in your browser. Continue?')){t.value='';return}
-  const r=new FileReader();r.onload=()=>{S.resume.file=r.result;S.resume.name=f.name;upd();build()};r.readAsDataURL(f)}});
-ed.addEventListener('toggle',e=>{const d=e.target,k=d.dataset?.k;if(k)d.open?OPEN.add(k):OPEN.delete(k)},true);
-ed.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;e.preventDefault();
- const{a,p,i,d,k}=b.dataset;
- if(a=='exp')return exp();
- if(a=='x'){history.replaceState(null,'',location.pathname+(PAGE=='projects'?'#projects':PAGE=='project'?'#project/'+SLUG:''));EDIT=false;document.body.classList.remove('editing');return}
- if(a=='tab')tab=k;
- if(a=='pre')Object.assign(S.theme,PRE[k]);
- if(a=='mv'){const A=get(p),x=+i,j=x+ +d;if(A[j])[A[x],A[j]]=[A[j],A[x]]}
- if(a=='rm')get(p).splice(+i,1);
- if(a=='clr')set(p,'');
- if(a=='clrpdf'){S.resume.file='';S.resume.name='resume.pdf'}
- if(a=='add'){const key=p.replace(/\.\d+(?=\.|$)/g,''),o=clone(ADD[key]),A=get(p);
-  if(key=='projects.items'){o.slug='project-'+(A.length+1);OPEN.add('projects'+A.length)}
-  A.push(o)}
- if(a=='rst'){if(!confirm('Discard all edits and go back to the saved version?'))return;S=norm(clone(DEF));try{localStorage.removeItem(KEY)}catch(x){}}
- upd();build()});
+  /* write-up text: one paragraph per line, "## " = heading, "- " = bullet */
+  function prose(t){const out=[];let u=[];
+   const flush=()=>{if(u.length){out.push('<ul>'+u.map(x=>`<li>${esc(x)}</li>`).join('')+'</ul>');u=[]}};
+   lines(t).forEach(l=>{
+    if(/^##\s+/.test(l)){flush();out.push(`<h3>${esc(l.replace(/^##\s+/,''))}</h3>`)}
+    else if(/^-\s+/.test(l))u.push(l.replace(/^-\s+/,''));
+    else{flush();out.push(`<p>${esc(l)}</p>`)}});
+   flush();return out.join('')}
 
-function exp(){
- const d=document.documentElement.cloneNode(true);
- d.querySelector('#site').innerHTML='';d.querySelector('#ed').innerHTML='';d.querySelector('#theme').textContent='';
- d.querySelector('#gf')?.remove();d.querySelector('#x4')?.remove();d.querySelector('body').className='';
- d.querySelector('#data').textContent=JSON.stringify(S).replace(/</g,'\\u003c');
- const a=document.createElement('a');
- a.href=URL.createObjectURL(new Blob(['<!DOCTYPE html>\n'+d.outerHTML],{type:'text/html'}));
- a.download='index.html';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+  function medium(m){
+   const cap=(m.title||m.caption)?`<figcaption>${m.title?`<strong>${esc(m.title)}</strong>`:''}${m.title&&m.caption?' — ':''}${esc(m.caption)}</figcaption>`:'';
+   if(m.type==='image')return `<figure class="mfig">${m.src?`<img src="${esc(imgSrc(m.src))}" alt="${esc(m.title||m.caption||'Project image')}">`:ph('IMAGE','Add an image in the editor')}${cap}</figure>`;
+   if(m.type==='video'){const e=embedOf(m.src);
+    const inner=!m.src?ph('VIDEO','Paste a YouTube / Drive / Vimeo link'):e?(e.t==='v'?`<video controls preload="metadata" src="${esc(e.s)}"></video>`:`<iframe src="${esc(e.s)}" title="${esc(m.title||'Video')}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen loading="lazy"></iframe>`):'';
+    return `<figure class="mvid">${inner?`<div class="vwrap">${inner}</div>`:`<p>${ext(m.src,'Watch video →')}</p>`}${cap}</figure>`}
+   return `<div class="mfile"><div><div class="rtype">File</div><strong>${esc(m.title||'File')}</strong>${m.caption?`<p>${esc(m.caption)}</p>`:''}</div>${m.src?ext(m.src,'Open file →'):''}</div>`}
 
-function startEdit(){
- EDIT=true;
- try{const d=localStorage.getItem(KEY);if(d)S=norm(Object.assign(clone(DEF),JSON.parse(d)))}catch(e){}
- document.body.classList.add('editing');upd();build()}
-function route(){
- let h='';try{h=decodeURIComponent(location.hash.slice(1)).toLowerCase()}catch(e){}
- const wantE=h==='edit'||/[?&]edit\b/.test(location.search);
- const m=h.match(/^project\/(.+)$/);
- if(h==='projects')PAGE='projects';else if(m){PAGE='project';SLUG=m[1]}else if(h===''||h==='home')PAGE='home';
- if(wantE&&!EDIT)startEdit();else{theme();site()}
- if(!wantE)window.scrollTo(0,0)}
+  /* Only re-renders sections whose HTML changed (keeps videos/PDF from reloading while you type) */
+  function mount(parts){
+   const host=$('#site');
+   parts.forEach(([k,html],i)=>{
+    const cur=host.children[i];
+    if(cur&&cur.dataset.k===k&&cur._h===html)return;
+    const tp=document.createElement('template');tp.innerHTML=html;
+    const el=tp.content.firstElementChild;el.dataset.k=k;el._h=html;
+    cur?host.replaceChild(el,cur):host.appendChild(el)});
+   while(host.children.length>parts.length)host.lastElementChild.remove()}
 
-if(location.protocol==='file:')document.body.classList.add('local');
-$('#fab').addEventListener('click',()=>{location.hash='#edit'});
-addEventListener('hashchange',route);
-try{route()}catch(err){
- console.error(err);
- $('#site').innerHTML='<div style="padding:40px;font:16px system-ui;color:#fff;background:#b00020">Site error: '+esc(err.message)+'<br><small>Press F12 → Console for details.</small></div>'}
-</script>
+  function site(){
+   const t=S.theme,h=S.hero,a=S.about,c=S.contact,P=S.projects,G=S.page2,R=S.resume,K=S.skills,X=S.resources;
+   SL=slugs();
+   const soc=[['LinkedIn',t.linkedin],['GitHub',t.github],['Instagram',t.instagram]].filter(x=>x[1]).map(x=>`<a class="soc" href="${esc(fixUrl(x[1]))}" target="_blank" rel="noopener">${x[0]}</a>`).join('');
+   const hdr=['hdr',`<header><a class="logo" href="#home" data-page="home">${esc(t.logo)}</a><nav><a href="#projects" data-page="projects" class="${PAGE!='home'?'on':''}">${esc(t.navLabel)}</a>${soc}</nav></header>`];
+   const ftr=['ftr',`<footer>${esc(S.footer)}</footer>`];
+
+   /* ----- one project's own page ----- */
+   if(PAGE=='project'){
+    const i=SL.indexOf(SLUG),p=S.projects.items[i];
+    if(!p){mount([hdr,['nf',`<section class="sec"><div class="wrap"><h1>Project not found</h1><p><a class="btn" href="#projects" data-page="projects">← ${esc(G.allTitle)}</a></p></div></section>`],ftr]);return}
+    const top=['pj-top',`<section class="sec pj"><div class="wrap"><a class="back" href="#projects" data-page="projects">← ${esc(G.allTitle)}</a><div class="pj-intro"><div class="pj-text"><h1>${esc(p.title)}</h1><p class="pmeta">${esc(p.date)}</p>${p.summary?`<p class="lead">${esc(p.summary)}</p>`:''}${ul(p.desc)}${tg(p.tags)}${p.link?`<p class="plinks">${ext(p.link,p.linkLabel)}</p>`:''}</div><div class="pj-cover">${pic(p.img,p.title,'COVER IMAGE','Vertical project photo')}</div></div></div></section>`];
+    const body=['pj-body',`<section class="sec pj-bodysec"><div class="wrap"><div class="prose">${p.body.trim()?prose(p.body):'<p class="soon">Full write-up coming soon.</p>'}</div></div></section>`];
+    const lk=p.link&&embedOf(p.link)&&!p.media.some(m=>m.src&&fixUrl(m.src)===fixUrl(p.link))?[{type:'video',title:String(p.linkLabel||'Video').replace(/\s*→\s*$/,''),caption:'',src:p.link}]:[];
+    const all=lk.concat(p.media);
+    const parts=[hdr,top,body];
+    if(all.length)parts.push(['pj-media',`<section class="sec pjm"><div class="wrap"><h2>Gallery, video & files</h2><div class="media">${all.map(medium).join('')}</div></div></section>`]);
+    const n=S.projects.items.length,pv=(i-1+n)%n,nx=(i+1)%n;
+    parts.push(['pj-nav',`<section class="sec pjn"><div class="wrap pj-pn">${n>1?`<a class="btn alt" ${ra(pv)}>← ${esc(S.projects.items[pv].title)}</a>`:'<span></span>'}<a class="btn alt" href="#projects" data-page="projects">All projects</a>${n>1?`<a class="btn alt" ${ra(nx)}>${esc(S.projects.items[nx].title)} →</a>`:'<span></span>'}</div></section>`],ftr);
+    mount(parts);return}
+
+   /* ----- projects directory ----- */
+   if(PAGE=='projects'){
+    const tagsAll=[...new Set(P.items.flatMap(p=>chips(p.tags)))];
+    if(TAGF&&!tagsAll.includes(TAGF))TAGF='';
+    const shown=P.items.map((p,i)=>({p,i})).filter(x=>!TAGF||chips(x.p.tags).includes(TAGF));
+    const chipsHtml=tagsAll.length>1?`<div class="chips"><button class="chip${TAGF?'':' on'}" data-filter="">All</button>${tagsAll.map(x=>`<button class="chip${x===TAGF?' on':''}" data-filter="${esc(x)}">${esc(x)}</button>`).join('')}</div>`:'';
+    const card=({p,i})=>`<article class="pcard"><a class="pimg" ${ra(i)}>${pic(p.img,p.title,'PROJECT '+(i+1),p.title)}</a><div class="cb"><h3><a ${ra(i)}>${esc(p.title)}</a></h3><p class="pmeta">${esc(p.date)}</p><p class="psum">${esc(p.summary||lines(p.desc)[0]||'')}</p>${tg(p.tags)}<p class="plinks">${pl(i)}${ext(p.link,p.linkLabel)}</p></div></article>`;
+    const parts=[hdr,['p2head',`<section class="phead"><div class="wrap"><h1>${esc(G.title)}</h1><p>${esc(G.intro)}</p></div></section>`],
+     ['allp',`<section class="sec"><div class="wrap"><h2>${esc(G.allTitle)}</h2>${chipsHtml}<div class="pgrid">${shown.map(card).join('')}</div></div></section>`]];
+    if(X.items.length)parts.push(['res',`<section class="sec"><div class="wrap"><h2>${esc(X.title)}</h2>${X.intro?`<p class="rintro">${esc(X.intro)}</p>`:''}${X.items.map(r=>`<article class="res"><div class="res-img">${pic(r.img,r.title,'CAD / RESOURCE',r.title)}</div><div class="res-body">${r.type?`<div class="rtype">${esc(r.type)}</div>`:''}<h3>${esc(r.title)}</h3>${r.desc?`<p>${esc(r.desc)}</p>`:''}${lnk(r.link,r.linkLabel)}</div></article>`).join('')}</div></section>`]);
+    parts.push(ftr);mount(parts);return}
+
+   /* ----- home ----- */
+   const hero=['hero',`<section class="hero"><div class="hero-image">${h.img?`<img src="${esc(imgSrc(h.img))}" alt="Portrait of ${esc(t.logo)}">`:ph('HERO IMAGE','Vertical / portrait photo')}</div><div class="hero-content"><h1>${esc(h.title)}</h1><p>${esc(h.bio)}</p></div></section>`];
+   const about=['about',`<section class="about"><h2>${esc(a.title)}</h2>${lines(a.text).map(p=>`<p>${esc(p)}</p>`).join('')}</section>`];
+   const feat=['feat',`<section class="sec"><div class="wrap"><h2>${esc(P.title)}</h2>${P.items.slice(0,P.featured).map((p,i)=>`<article class="project"><div class="project-image"><a ${ra(i)}>${pic(p.img,p.title,'PROJECT '+(i+1),p.title)}</a></div><div class="project-content"><h3 class="project-title">${esc(p.title)}</h3><p class="pmeta">${esc(p.date)}</p>${ul(p.desc)}${tg(p.tags)}<p class="plinks">${pl(i)}${ext(p.link,p.linkLabel)}</p></div></article>`).join('')}<p class="cta"><a class="btn" href="#projects" data-page="projects">${esc(P.cta)}</a></p></div></section>`];
+   const u=blobUrl(R.file);
+   const resume=['resume',`<section class="sec"><div class="wrap"><h2>${esc(R.title)}</h2>${R.intro?`<p class="rintro">${esc(R.intro)}</p>`:''}${u?`<div class="rbtns"><a class="btn" href="${u}" target="_blank" rel="noopener">Open in new tab</a><a class="btn" href="${u}" download="${esc(R.name||'resume.pdf')}">Download PDF</a></div><iframe class="rframe" src="${u}#view=FitH" title="Resume"></iframe>`:`<div class="img-placeholder rph"><div class="img-placeholder-text"><div>📄</div><div>RESUME</div><div>Upload a PDF in the editor (Content → Resume)</div></div></div>`}</div></section>`];
+   const skills=['skills',`<section class="sec"><div class="wrap"><h2>${esc(K.title)}</h2>${K.items.map(x=>`<article class="xrow"><div class="xl"><h3>${esc(x.title)}</h3></div><div class="xr">${tg(x.tags)}</div></article>`).join('')}</div></section>`];
+   const contact=['contact',`<section class="contact"><h2>${esc(c.title)}</h2><p class="intro">${esc(c.intro)}</p><form class="cform"><label>Name<input name="name" type="text" required placeholder="Your name"></label><label>Email<input name="email" type="email" required placeholder="you@example.com"></label><label>Message<textarea name="message" required placeholder="Write your message..."></textarea></label><button type="submit">Send message</button><p class="cstat" role="status"></p></form></section>`];
+   mount([hdr,hero,about,feat,resume,skills,contact,ftr]);
+  }
+
+  function theme(){
+   const t=S.theme;
+   $('#theme').textContent=`:root{--bg:${t.bg};--tx:${t.tx};--mu:${t.mu};--ac:${t.ac};--bd:color-mix(in srgb,${t.tx} 20%,transparent);--hf:'${t.hf}',system-ui,sans-serif;--bf:'${t.bf}',system-ui,sans-serif;--fs:${t.fs}px;--lh:${t.lh}}body{background:${t.bg}}`;
+   const f=[...new Set([t.hf,t.bf])].filter(x=>!SYS.includes(x)).map(x=>'family='+x.replace(/ /g,'+')+':wght@400;700').join('&');
+   let l=$('#gf');if(!l){l=document.createElement('link');l.id='gf';l.rel='stylesheet';document.head.appendChild(l)}
+   l.href=f?`https://fonts.googleapis.com/css2?${f}&display=swap`:''}
+  function stat(){const el=$('#savestat');if(el)el.textContent=SAVEERR?'⚠ Draft is too big to autosave in this browser. Click Export now to keep your changes.':''}
+  function upd(){if(EDIT){try{localStorage.setItem(KEY,JSON.stringify(S));SAVEERR=false}catch(e){SAVEERR=true}}theme();site();stat()}
+
+  /* ----- navigation: #home, #projects, #project/your-slug (edit mode swaps pages without changing the URL) ----- */
+  function go(p,slug){
+   PAGE=p;SLUG=(slug||'').toLowerCase();
+   const h=p==='home'?'home':p==='projects'?'projects':'project/'+SLUG;
+   if(EDIT){site();window.scrollTo(0,0);return}
+   if(location.hash.slice(1).toLowerCase()===h)route();else location.hash=h}
+  $('#site').addEventListener('click',e=>{
+   const f=e.target.closest('[data-filter]');
+   if(f){TAGF=f.dataset.filter===TAGF?'':f.dataset.filter;site();return}
+   const a=e.target.closest('a[data-page]');if(!a)return;e.preventDefault();go(a.dataset.page,a.dataset.slug)});
+
+  /* Contact form: uses endpoint (e.g. Formspree) if set, else opens email app */
+  $('#site').addEventListener('submit',async e=>{
+   if(!e.target.matches('.cform'))return;e.preventDefault();
+   const f=e.target,d=new FormData(f),n=d.get('name'),em=d.get('email'),m=d.get('message'),c=S.contact,st=f.querySelector('.cstat');
+   if(c.endpoint){
+    st.textContent='Sending...';
+    try{const r=await fetch(c.endpoint,{method:'POST',headers:{Accept:'application/json'},body:d});
+     if(r.ok){st.textContent='Thanks! Your message was sent.';f.reset()}else st.textContent='Something went wrong. Please try again.'}
+    catch(x){st.textContent='Could not send. Please try again.'}
+   }else{
+    location.href=`mailto:${c.email}?subject=${encodeURIComponent('Portfolio message from '+n)}&body=${encodeURIComponent(m+'\n\n— '+n+' ('+em+')')}`;
+    st.textContent='Opening your email app...';
+   }});
+
+  /* ---------- editor ---------- */
+  function mediaFields(q,m){
+   return F.s('Type',q+'type',['image','video','file'])+F.t('Title',q+'title')+F.t('Caption',q+'caption')+
+   (m.type==='image'?F.i('Image',q+'src'):F.t(m.type==='video'?'Video link (YouTube, Vimeo, Google Drive, or .mp4)':'File link (Google Drive, GitHub, GrabCAD…)',q+'src'))}
+  function projFields(i){
+   const p=S.projects.items[i],q=`projects.items.${i}.`;
+   return F.t('Title',q+'title')+F.t('Page address (a–z, 0–9, dashes)',q+'slug')+F.t('Date / role',q+'date')+
+   F.a('Short summary (directory card + top of project page)',q+'summary',2)+
+   F.a('Highlights (one bullet per line)',q+'desc',4)+
+   F.t('Tags (comma separated)',q+'tags')+
+   F.t('External link (video, CAD, GitHub… optional)',q+'link')+F.t('External link button text',q+'linkLabel')+
+   F.i('Cover image (vertical)',q+'img')+
+   D(`projects${i}w`,'Project page: write-up',`<p class="note">One paragraph per line. Start a line with "## " for a heading or "- " for a bullet.</p>`+F.a('Write-up',q+'body',14,PH))+
+   D(`projects${i}m`,'Project page: images, video & files',`<p class="note">Images upload here. Videos and CAD files are links (YouTube, Drive, GitHub…), because they're too big to store in the page.</p>`+
+    p.media.map((m,k)=>D(`projects${i}m${k}`,`${m.type}: ${m.title||'untitled'}`,mediaFields(q+`media.${k}.`,m),mv(q+'media',k))).join('')+
+    `<div class="btns"><button data-a="add" data-p="${q}media">+ Add image / video / file</button></div>`)}
+
+  function build(){
+   const sc=$('.eb')?.scrollTop||0,T='theme.';
+   const style=`<h4>Presets</h4><div class="btns">${Object.keys(PRE).map(k=>`<button data-a="pre" data-k="${esc(k)}">${esc(k)}</button>`).join('')}</div>`+
+   D('c','Colors',F.t('Background',T+'bg','color')+F.t('Text',T+'tx','color')+F.t('Muted text',T+'mu','color')+F.t('Accent (buttons, placeholders)',T+'ac','color'))+
+   D('f','Fonts & Size',F.s('Heading font',T+'hf',FONTS)+F.s('Body font',T+'bf',FONTS)+F.r('Text size (px)',T+'fs',14,24)+F.r('Line height',T+'lh',1.2,2,.1));
+
+   const list=(key,title,head,fields,lab,note)=>D(key,title,head+(note?`<p class="note">${note}</p>`:'')+
+    get(key+'.items').map((x,i)=>D(`${key}${i}`,lab(x,i),fields(`${key}.items.${i}.`),mv(key+'.items',i))).join('')+
+    `<div class="btns"><button data-a="add" data-p="${key}.items">+ Add</button></div>`);
+
+   const content=
+   D('h','Header & links',F.t('Site title','theme.logo')+F.t('Header link to the projects page','theme.navLabel')+F.t('LinkedIn URL (optional)','theme.linkedin')+F.t('GitHub URL (optional)','theme.github')+F.t('Instagram URL (optional)','theme.instagram'))+
+   '<h4>Home page</h4>'+
+   D('hero','Hero',F.t('Title','hero.title')+F.a('Bio','hero.bio',3)+F.i('Hero image (vertical)','hero.img'))+
+   D('about','About (centered)',F.t('Title','about.title')+F.a('Text (one paragraph per line)','about.text',7))+
+   D('fp','Featured projects section',F.t('Section title','projects.title')+F.r('How many to show (from top of the list)','projects.featured',1,6)+F.t('Button text','projects.cta'))+
+   D('rs','Resume (PDF)',F.t('Section title','resume.title')+F.a('Intro text','resume.intro',2)+F.pdf())+
+   list('skills','Skills',F.t('Section title','skills.title'),q=>F.t('Category',q+'title')+F.a('Skills (comma separated)',q+'tags',3),x=>x.title||'Category','')+
+   D('ct','Contact',F.t('Title','contact.title')+F.a('Intro text','contact.intro',2)+F.t('Your email','contact.email','email')+F.t('Form endpoint URL (optional)','contact.endpoint')+`<p class="note">Leave the endpoint blank and the form opens the visitor's email app. Paste a Formspree URL to get messages in your inbox instead.</p>`)+
+   '<h4>Projects directory & project pages</h4>'+
+   D('pp','Directory heading',F.t('Title','page2.title')+F.a('Intro','page2.intro',3)+F.t('Directory heading + "back" link text','page2.allTitle'))+
+   D('projects','All projects',`<p class="note">★ = featured on the home page (top of the list). Each project has its own page: open one below to write it up. Click a project on the site preview to see its page.</p>`+
+    S.projects.items.map((p,i)=>D(`projects${i}`,(i<S.projects.featured?'★ ':'')+(p.title||'Project'),projFields(i),mv('projects.items',i))).join('')+
+    `<div class="btns"><button data-a="add" data-p="projects.items">+ Add project</button></div>`)+
+   list('resources','Other CAD files & resources (directory page, optional)',F.t('Section title','resources.title')+F.a('Intro (optional)','resources.intro',2),q=>F.t('Title',q+'title')+F.t('Type (e.g. SolidWorks / STEP)',q+'type')+F.a('Description',q+'desc',3)+F.t('Link to the files',q+'link')+F.t('Link button text',q+'linkLabel')+F.i('Image / render',q+'img'),x=>x.title||'Resource','Optional. Per-project files now live on each project page; delete these if you don\'t need them.')+
+   D('ft','Footer',F.t('Footer text','footer'));
+
+   ed.innerHTML=`<div class="eh"><b>Portfolio editor</b><div class="btns"><button class="p" data-a="exp">Export</button><button data-a="rst">Reset</button><button data-a="x">Close</button></div><div class="btns"><button data-a="tab" data-k="style" class="${tab=='style'?'on':''}">Style</button><button data-a="tab" data-k="content" class="${tab=='content'?'on':''}">Content</button></div><div id="savestat"></div></div><div class="eb">${tab=='style'?style:content}</div>`;
+   $('.eb').scrollTop=sc;stat()}
+
+  ed.addEventListener('input',e=>{const t=e.target,p=t.dataset.p;if(!p)return;
+   set(p,t.type=='range'?+t.value:t.value);
+   const o=t.parentNode.querySelector('output');if(o)o.textContent=t.value;upd();
+   if(/\.media\.\d+\.type$/.test(p))build()});
+  ed.addEventListener('change',e=>{const t=e.target,f=t.files&&t.files[0];if(!f)return;
+   if(t.dataset.up){const p=t.dataset.up,r=new FileReader();
+    r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,1400/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);set(p,c.toDataURL('image/jpeg',.82));upd();build()};im.src=r.result};r.readAsDataURL(f)}
+   else if(t.dataset.pdf){
+    if(!/pdf/i.test(f.type)&&!/\.pdf$/i.test(f.name)){alert('Please choose a PDF file.');t.value='';return}
+    if(f.size>3e6&&!confirm('This PDF is over 3 MB and may be too big to autosave in your browser. Continue?')){t.value='';return}
+    const r=new FileReader();r.onload=()=>{S.resume.file=r.result;S.resume.name=f.name;upd();build()};r.readAsDataURL(f)}});
+  ed.addEventListener('toggle',e=>{const d=e.target,k=d.dataset?.k;if(k)d.open?OPEN.add(k):OPEN.delete(k)},true);
+  ed.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;e.preventDefault();
+   const{a,p,i,d,k}=b.dataset;
+   if(a=='exp')return exp();
+   if(a=='x'){history.replaceState(null,'',location.pathname+(PAGE=='projects'?'#projects':PAGE=='project'?'#project/'+SLUG:''));EDIT=false;document.body.classList.remove('editing');return}
+   if(a=='tab')tab=k;
+   if(a=='pre')Object.assign(S.theme,PRE[k]);
+   if(a=='mv'){const A=get(p),x=+i,j=x+ +d;if(A[j])[A[x],A[j]]=[A[j],A[x]]}
+   if(a=='rm')get(p).splice(+i,1);
+   if(a=='clr')set(p,'');
+   if(a=='clrpdf'){S.resume.file='';S.resume.name='resume.pdf'}
+   if(a=='add'){const key=p.replace(/\.\d+(?=\.|$)/g,''),o=clone(ADD[key]),A=get(p);
+    if(key=='projects.items'){o.slug='project-'+(A.length+1);OPEN.add('projects'+A.length)}
+    A.push(o)}
+   if(a=='rst'){if(!confirm('Discard all edits and go back to the saved version?'))return;S=norm(clone(DEF));try{localStorage.removeItem(KEY)}catch(x){}}
+   upd();build()});
+
+  function exp(){
+   const d=document.documentElement.cloneNode(true);
+   d.querySelector('#site').innerHTML='';d.querySelector('#ed').innerHTML='';d.querySelector('#theme').textContent='';
+   d.querySelector('#gf')?.remove();d.querySelector('#x4')?.remove();d.querySelector('body').className='';
+   const dataEl=d.querySelector('#data')||d.body.appendChild(Object.assign(d.createElement('script'),{id:'data',type:'application/json'}));
+   dataEl.textContent=JSON.stringify(S).replace(/</g,'\\u003c');
+   const a=document.createElement('a');
+   a.href=URL.createObjectURL(new Blob(['<!DOCTYPE html>\n'+d.outerHTML],{type:'text/html'}));
+   a.download='index.html';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+
+  function startEdit(){
+   EDIT=true;
+   try{const d=localStorage.getItem(KEY);if(d)S=norm(Object.assign(clone(DEF),JSON.parse(d)))}catch(e){}
+   document.body.classList.add('editing');upd();build()}
+  function route(){
+   let h='';try{h=decodeURIComponent(location.hash.slice(1)).toLowerCase()}catch(e){}
+   const wantE=h==='edit'||/[?&]edit\b/.test(location.search);
+   const m=h.match(/^project\/(.+)$/);
+   if(h==='projects')PAGE='projects';else if(m){PAGE='project';SLUG=m[1]}else if(h===''||h==='home')PAGE='home';
+   if(wantE&&!EDIT)startEdit();else{theme();site()}
+   if(!wantE)window.scrollTo(0,0)}
+
+  if(location.protocol==='file:')document.body.classList.add('local');
+  $('#fab').addEventListener('click',()=>{location.hash='#edit'});
+  addEventListener('hashchange',route);
+  try{route()}catch(err){
+   console.error(err);
+   $('#site').innerHTML='<div style="padding:40px;font:16px system-ui;color:#fff;background:#b00020">Site error: '+esc(err.message)+'<br><small>Press F12 → Console for details.</small></div>'}
+  </script>
+</body>
+</html>
